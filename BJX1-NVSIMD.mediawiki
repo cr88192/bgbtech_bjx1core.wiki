@@ -37,7 +37,9 @@ Registers (VE=1):
 ** DR2=FR2,FR3
 ** DR3=XF2,XF3 (Alias to XD2)
 * (Drop) DX0..DX15: Will consist of the pairs (FRn,XFn).
-** FR will only effect 32-bit float operations.
+** (Drop) FR will only effect 32-bit float operations.
+* FR will swap Bank A and B.
+** Maybe also C and D?
 * XR0..XR15: Paired registers will be 128 bit (FR0,FR1,XF0,XF1)
 ** XR0=FR0,FR1,XF0,XF1
 ** XR1=YF0,YF1,ZF0,ZF1
