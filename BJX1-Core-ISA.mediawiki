@@ -3,6 +3,7 @@ ISA:
 ** This is based mostly on SH4.
 * Details here are subject to change without warning.
 
+== Overview ==
 
 === Registers ===
 
@@ -746,7 +747,7 @@ PSETMD 12-bit
 ** This group of instructions is not present in BJX1.
 
 
-=== XPFX0 ===
+=== XPFX0: General 32-bit I-Forms ===
 
 For XPFX0 I-Forms
 * The prefix will give the high bits of multi-part immediates for 32-bit I-Forms.
