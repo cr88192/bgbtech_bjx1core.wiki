@@ -1,7 +1,8 @@
 ISA:
 * This is a working spec for an extended version of the SH ISA.
-** This is based mostly on SH4.
+** This is based mostly on SH4 (Hitachi SuperH)
 * Details here are subject to change without warning.
+
 
 == Overview ==
 
