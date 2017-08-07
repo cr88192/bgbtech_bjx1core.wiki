@@ -432,6 +432,8 @@ Instructions (Extended)
 ****			8Evv-FCFD -
 ****			8Evv-FDFD -
 ****			8Evv-FEFD -
-**	8Evv-FnmE -
+**	8Exd-FstE
+***		8E0d-FstE  FMAC Rs, Rt, Rd  //Rd=Rd+Rs*Rt
+***		8E1d-FstE  FMSC Rs, Rt, Rd  //Rd=Rd-Rs*Rt
 **	8Evv-FooF -
 
