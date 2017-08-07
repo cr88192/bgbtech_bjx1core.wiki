@@ -429,9 +429,11 @@ Instructions (Extended)
 ****			8Evv-F9FD -
 ****			8Evv-FAFD -
 ****			8Evv-FBFD -
-****			8Enm-FCFD FQNRDI FRm, FRn  //FRn=FRm*(2.0-FRm*FRn)
+****			8Enm-FCFD ?! FQNRDI FRm, FRn  //FRn=FRm*(2.0-FRm*FRn)
+*****				May be present for computation of reciprocals.
 ****			8Evv-FDFD -
-****			8Evv-FEFD FQNSRI FRm, FRn  //FRn=FRn-((FRn*FRn-FRm)/(2*FRn))
+****			8Enm-FEFD ?! FQNSRI FRm, FRn  //FRn=FRn-((FRn*FRn-FRm)/(2*FRn))
+*****				May be present for computation of square roots (Maybe?...).
 **	8Exd-FstE
 ***		8E0d-FstE  FMAC Rs, Rt, Rd  //Rd=Rd+Rs*Rt
 ***		8E1d-FstE  FMSC Rs, Rt, Rd  //Rd=Rd-Rs*Rt
