@@ -906,7 +906,7 @@ XPFX0/Escape32 I-Forms
 **		8EEd-Dndd MOV.Q @(PC,disp13), RQn	//disp*4, Load QWord
 
 *	8Eii-Enii MOV./Q #imm16, Rn
-*	8Eoo-Fooo (Ext-FPU / SIMD)
+*	8Exx-Fxxx (Ext-FPU / SIMD)
 
 
 === XPFX2-OPREX: Explicit Reg/Size Forms ===
