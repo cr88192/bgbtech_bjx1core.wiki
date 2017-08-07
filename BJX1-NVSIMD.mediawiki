@@ -429,7 +429,7 @@ Instructions (Extended)
 ****			8Evv-F9FD -
 ****			8Evv-FAFD -
 ****			8Evv-FBFD -
-****			8Evv-FCFD -
+****			8Enm-FCFD FNRDI FRm, FRn  //FRn=FRm*(2.0-FRm*FRn)
 ****			8Evv-FDFD -
 ****			8Evv-FEFD -
 **	8Exd-FstE
