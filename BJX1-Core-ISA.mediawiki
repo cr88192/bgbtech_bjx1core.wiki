@@ -415,7 +415,8 @@ Basic I-Forms (16-bit)
 ***		4n35 ! SHLR4 Rn				//(Rn>>4)->Rn
 ***		4n45 ! MOVHI R0, RHn		//R0->RHn
 ***		4m55 ! MOVHI RHm, R0		//RHm->R0
-
+***		4n65 ! MOV.L @PC+, Rn		//Inline load Imm32
+***		4n75 ! MOV.Q @PC+, Rn		//Inline load Imm64
 ***		4n85 -
 ***		4n95 -
 ***             ..		
@@ -510,8 +511,8 @@ Basic I-Forms (16-bit)
 **	6nm5 MOV.W/Q @Rm+, Rn	//Load Word or Quad with post-increment
 **	6nm6 MOV.L @Rm+, Rn		//Loag DWord with post increment
 **	6nm7 NOT./Q Rm, Rn		//Bitwise Not
-**	6nm8 SWAP.B @Rm, Rn		//Swap Byte between register and memory
-**	6nm9 SWAP.W @Rm, Rn		//Swap Word between register and memory
+**	6nm8 SWAP.B Rm, Rn		//Swap Low/High bits per Byte
+**	6nm9 SWAP.W Rm, Rn		//Swap Low/High bits per Word
 **	6nmA NEGC./Q Rm, Rn		//Negate with carry
 **	6nmB NEG./Q Rm, Rn		//Negate
 **	6nmC EXTU.B Rm, Rn		//Zero Extend Byte
@@ -617,7 +618,7 @@ FPU Ops
 ***		FnAD FCNVSD FRn
 ***		FnBD FCNVDS FRm
 ***		F-CD !
-***		F-DD FiDD PSETMD #imm4
+***		F-DD PSETMD #imm4
 ***		F-ED !
 ***		F-FD
 ****			F0FD !
