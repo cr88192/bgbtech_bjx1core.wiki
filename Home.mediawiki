@@ -2,5 +2,6 @@ Welcome to the bgbtech_bjx1core wiki!
 
 Instruction Set (As it Stands)
 * [[BJX1 Core ISA]]
+** [[BJX1 ISA Desc]]
 * [[BJX1 NVSIMD]]
 * [[BJX1 FMMU]]
