@@ -57,6 +57,17 @@ Memory Addressing Modes
 ** Giving R15 for the Ro in a LEA is Undefined.
 
 
+8C3e forms:
+* e=QNST
+* Q selects between 32-bit and 64-bit forms.
+** 0: 32-bit int or float.
+** 1: 64-bit long or double.
+* NST, encode an additional bit for each register.
+** For integer operations, only valid when Q=0.
+*** Selects the high part of R0..R15.
+** May be used for alternate forms when Q=1.
+
+
 === ADD ===
 
 All
@@ -64,11 +75,18 @@ All
 * 7nii  ADD #imm8s, Rn
 
 BJX1
-* 8Eii-3nmC  ADD Rm, #imm8, Rn
 * 8Eii-7nii  ADD #imm16, Rn
-* 8C3e-0nst  ADD Rs, Rt, Rn
 
 Add Rm or Imm8 to the value in Rn.
+
+
+=== ADD (3R) ===
+
+BJX1
+* 8Eii-3nmC  ADD Rm, #imm8, Rn
+* 8C3e-0nst  ADD Rs, Rt, Rn
+
+Add Imm8 or Rt to Rm or Rs and store the value in Rn.
 
 
 === ADDC ===
@@ -115,6 +133,7 @@ All, BJX1 (JQ=0)
 * CDii  AND #imm8, @(R0, GBR)		//32-bit only
 
 And Imm8 with the byte found at this address.
+
 This instruction form is invalid in BJX1-64.
 
 
@@ -370,7 +389,7 @@ Perform a division step, with SR.Q, SR.M, and SR.T holding internal state.
  m0 = SR.M;
  t0 = SR.T;
  q1 = SR.DQ ? DataRn[63] : DataRn[31];
- dn1 = (DataRn<<1) | t0;
+ dn1 = (DataRn < < 1) | t0;
  if (q0 == m0)
    dn2 = dn1 - DataRm;
  else
@@ -495,7 +514,7 @@ Varies
 * 4m27  LDC.L @Rm+, VBR
 * 4m37  LDC.L @Rm+, SSR
 * 4m47  LDC.L @Rm+, SPC
-* 4mN7  LDC.L Rm, RnB
+* 4mN7  LDC.L @Rm+, RnB
 * 4mF6  LDC.L @Rm+, DBR
 
 Load Control register from Memory.
@@ -586,8 +605,8 @@ Multiply DWord values from Rm and Rn, accumulating the result into MACH:MACL.
 BJX1 (DQ=1)
 * 4nmF  MAC.Q @Rm+, @Rn+
 
-Multiply QWord values from Rm and Rn, accumulating the result into XMACH:XMACL.
-The intermediate product is 128 bits, and XMACH:XMACL is interpreted as a 128-bit register.
+Multiply QWord values from Rm and Rn, accumulating the result into XMACH:MACH:XMACL:MACL.
+The intermediate product is 128 bits, and XMACH:MACH:XMACL:MACL is interpreted as a 128-bit register.
 
 
 === MAC.W ===
@@ -676,26 +695,6 @@ BJX1
 Load or Store a DWord.
 
 
-=== MOV.L/Q (@PC+) ===
-
-( Undecided Feature )
-
-BJX1 (JQ=1)
-* 4n65  MOV.L @PC+, Rn
-* 4n75  MOV.Q @PC+, Rn
-
-Loads an immediate as an inline value from the instruction stream.
-
-This will behave like an unconditional non-delay branch to the location directly following the immediate, and will load the immediate from a location directly following the instruction word.
-
-The immediate will be Word aligned.
-
-Purpose:
-* Would provide an optional alternative to "MOV.L @(PC, disp)"
-* This is intended as a special case, not a replacement.
-* This instruction form may incur a branch penalty.
-
-
 === MOV.Q ===
 
 BJX1 (DQ=1)
@@ -776,6 +775,7 @@ BJX1
 * 8E0d-9ndd MOVA @(PC, disp13), Rn
 
 Load PC-Relative Address.
+Address is calculated as ((PC+4)^(~3)).
 
 
 === MOVCA.L ===
@@ -852,7 +852,7 @@ Multiply Rm and Rn, storing low bits of result in MACL.
 All, BJX1 (DQ=1)
 * 2nmF  MULS.Q Rm, Rn
 
-Signed multiply of the QWord values in Rm and Rn, storing the result into XMACH:MACH:XMACL:MACL.
+Signed multiply of the QWord values in Rm and Rn, storing the 128-bit result into XMACH:MACH:XMACL:MACL.
 
 
 === MULU.Q ===
@@ -918,9 +918,18 @@ All
 * CBii       OR #imm8, R0
 
 BJX1
-* 8Eii-2nmB  OR Rm, #imm8, Rn
 * 8Ejj-CBnj  OR #imm12, Rn
-* 8C3e-4nst  OR  Rs, Rt, Rn
+
+Bitwise Or Rm with Rn.
+
+
+=== OR (3R) ===
+
+BJX1
+* 8Eii-2nmB  OR Rm, #imm8, Rn
+* 8C3e-4nst  OR Rs, Rt, Rn
+
+Or Imm or Rt with Rs Rm or Rs, storing result in Rn.
 
 
 === OR.B ===
@@ -1238,11 +1247,19 @@ Store System Register to Memory.
 
 === SUB ===
 
+All
 * 3nm8       SUB Rm, Rn
+
+Subtract Rm from Rn.
+
+
+=== SUB (3R) ===
+
+BJX1
 * 8Eii-3nm8  SUB Rm, #imm8, Rn
 * 8C3e-1nst  SUB Rs, Rt, Rn
 
-Subtract values.
+Subtract Imm or Rt from Rm or Rs, storing the result in Rn.
 
 
 === SUBC ===
@@ -1306,13 +1323,23 @@ All, BJX1 (JQ=0)
 
 === XOR ===
 
+All
 * 2nmA       XOR Rm, Rn
 * CAii       XOR #imm8, R0
 
 BJX1
-* 8Eii-2nmA  XOR Rm, #imm8, Rn
 * 8Ejj-CAnj  XOR #imm12, Rn
+
+Xor Rm or Imm with Rn or R0.
+
+
+=== XOR (3R) ===
+
+BJX1
+* 8Eii-2nmA  XOR Rm, #imm8, Rn
 * 8C3e-5nst  XOR Rs, Rt, Rn
+
+Subtract Imm or Rt from Rm or Rs, storing the result in Rn.
 
 
 === XOR.B ===
@@ -1323,5 +1350,12 @@ All, BJX1 (JQ=0)
 
 === XTRCT ===
 
+All
 * 2nmD  XTRCT Rm, Rn
+
+I am honestly not sure what this instruction is used for.
+
+
+ OutRn[31:16]=DataRm[15: 0]
+ OutRn[15: 0]=DataRn[31:16]
 
