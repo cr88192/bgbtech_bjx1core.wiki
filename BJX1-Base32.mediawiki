@@ -823,7 +823,7 @@ XPFX0/Escape32 I-Forms
 **		8E0d-Dndd MOV.L @(PC,disp13), Rn	//disp*4, Load DWord
 **		8E2d-Dndd MOV.W @(PC,disp13), Rn	//disp*2, Load Word (Sign Ext)
 **		8E4d-Dndd !
-**		8E6d-Dndd MOV.W @(PC,disp13), RHn	//disp*2, Load High Word
+**		8E6d-Dndd !
 **		8E8d-Dndd !
 **		8EAd-Dndd !
 **		8ECd-Dndd !
@@ -852,9 +852,9 @@ OPREX is not available in 32-bit mode.
 ** 8C3e-3nst AND Rs, Rt, Rn			// Rn=Rs&Rt
 ** 8C3e-4nst OR  Rs, Rt, Rn			// Rn=Rs|Rt
 ** 8C3e-5nst XOR Rs, Rt, Rn			// Rn=Rs^Rt
-** 8C3e-6nst SHLL Rs, Rt, Rn		// (Q=0|e=8) Rn=Rs<<Rt
-** 8C3e-7nst SHLR Rs, Rt, Rn		// (Q=0|e=8) Rn=Rs>>Rt (Unsigned)
-** 8C3e-8nst SHAR Rs, Rt, Rn		// (Q=0|e=8) Rn=Rs>>Rt (Signed)
+** 8C3e-6nst SHLL Rs, Rt, Rn		// (Q=0|e=8) Rn=Rs &lt;&lt; Rt
+** 8C3e-7nst SHLR Rs, Rt, Rn		// (Q=0|e=8) Rn=Rs &gt;&gt; Rt (Unsigned)
+** 8C3e-8nst SHAR Rs, Rt, Rn		// (Q=0|e=8) Rn=Rs &gt;&gt; Rt (Signed)
 ** 8C3e-9nst -
 ** 8C3e-Anst -
 ** 8C3e-Bnst -
