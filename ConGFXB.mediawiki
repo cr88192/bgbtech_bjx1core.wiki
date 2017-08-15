@@ -15,7 +15,8 @@ Cell Formats
 ** gg is glyph.
 * 01ss-aaaa aabb-bbbb pppp-pppp pppp-pppp
 ** Color Pair, 4x4x1 selects color A or B
-* 10yy-yydd dduu-uvvv yd00-ffff gggg-gggg
+* 10yy-yydd dduu-uvvv ydmm-ffff gggg-gggg
+** YUVD Centroid, Selects Font+Glyph
 * 11yy-yydd dduu-uvvv pppp-pppp pppp-pppp
 ** YUVD centroid, with 4x4x1 selecting low/high value.
 
@@ -27,6 +28,42 @@ ss:
 * 10: Custom 0
 * 11: Custom 1
 
+mmmm (2-color Text):
+* 1&=Blink
+* 2&=Underline
+
+mm (YUVD):
+* 1&=Invert Min/Max
+
+Fonts:
+* 0=CP437 (8x8)
+* 1=Generic graphics set.
+**    00: Blank (All 0s)
+** 01-07: Horz Split (1-7 pixels, hard split)
+**    08: All 1s
+** 09-0F: Vert Split (1-7 pixels, hard split)
+** 11-17: Horz Grad (1-7 pixels, dither)
+** 19-1F: Vert Grad (1-7 pixels, dither)
+** 20-27: Down-Left Split
+** 28-2F: Up-Left Split
+** 30-37: Down-Left Grad
+** 38-3F: Up-Left Grad
+** 40-43: Hard Line (Horz, Vert, DL, UL; Hard 4px)
+** 44-47: Soft Line (Horz, Vert, DL, UL; Dither 4px)
+
+YUVD Centroid:
+* yyyy: Y center
+* dddd: Ymax-Ymin
+* uuu: U value
+* vvv: V value
+** 0=Special
+** 1=32
+** 2=84
+** 3=116
+** 4=128
+** 5=140
+** 6=172
+** 7=224
 
 Framebuffer:
 * 80x50 text (640x400);
