@@ -1,4 +1,4 @@
-Attempt at a more memory-dense ConGFX.
+Attempt at a more memory-dense Console+ColorCell display.
 
 Console will be based on 32-bit cells, which may represent:
 * A 4x4 grid of pixels at 1bpp.
@@ -43,6 +43,7 @@ Fonts:
 **    08: All 1s
 ** 09-0F: Vert Split (1-7 pixels, hard split)
 ** 11-17: Horz Grad (1-7 pixels, dither)
+**    18: 
 ** 19-1F: Vert Grad (1-7 pixels, dither)
 ** 20-27: Down-Left Split
 ** 28-2F: Up-Left Split
@@ -58,11 +59,11 @@ YUVD Centroid:
 * vvv: V value
 ** 0=Special
 ** 1=32
-** 2=84
-** 3=116
+** 2=84 / 74
+** 3=116 / 106
 ** 4=128
-** 5=140
-** 6=172
+** 5=140 / 150
+** 6=172 / 182
 ** 7=224
 
 Framebuffer:
