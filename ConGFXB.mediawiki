@@ -42,6 +42,7 @@ Fonts:
 ** 01-07: Horz Split (1-7 pixels, hard split)
 **    08: All 1s
 ** 09-0F: Vert Split (1-7 pixels, hard split)
+**    10: 
 ** 11-17: Horz Grad (1-7 pixels, dither)
 **    18: 
 ** 19-1F: Vert Grad (1-7 pixels, dither)
