@@ -1,5 +1,7 @@
 Attempt at a more memory-dense Console+ColorCell display.
 
+=== 4x4x1 in 32-bit Cells ===
+
 Console will be based on 32-bit cells, which may represent:
 * A 4x4 grid of pixels at 1bpp.
 * An 8x8 character cell or indexed tile.
@@ -71,3 +73,21 @@ Framebuffer:
 * 80x50 text (640x400);
 * 320x200 graphics.
 * Size=16kB.
+
+=== 4x4x2 in 64-bit Cells ===
+
+64 bit cell:
+* (63:62), Tag
+* (61:0), Depends on Tag
+
+Tag:
+* 2: RGB555 Pair
+** (61:47), ColorA (RGB555)
+** (46:32), ColorB (RGB555)
+** (31: 0), Pixel Bits
+* 3: YUVD
+** (61:55), V
+** (54:48), U
+** (47:40), D
+** (39:32), Y
+** (31: 0), Pixel Bits
