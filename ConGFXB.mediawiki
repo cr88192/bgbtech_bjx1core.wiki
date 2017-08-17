@@ -91,3 +91,38 @@ Tag:
 ** (47:40), D
 ** (39:32), Y
 ** (31: 0), Pixel Bits
+
+
+=== Delta Color ===
+
+Encode color delta via ADPCM like scheme:
+* Range = 0..255
+* Use 3-bit deltas.
+* see
+** 7: e+2, +Lg3
+** 6: e+1, +Lg2
+** 5: e+0, +Lg
+** 4: e+0, +Sm
+** 3: e+0, -Sm
+** 2: e+0, -Lg
+** 1: e-1, -Lg2
+** 0: e-2, -Lg3
+
+Tables (7-0)
+* 6: -255, -127, -63, -31, 31, 63, 127, 255
+* 5: -127,  -63, -31, -15, 15, 31,  63, 127
+* 4:  -63,  -31, -15,  -7,  7, 15,  31,  63
+* 3:  -31,  -15,  -7,  -3,  3,  7,  15,  31
+* 2:  -15,   -7,  -3,  -1,  1,  3,   7,  15
+
+
+Blk Color:
+* tt: Tag
+* ss: Index
+* yyy
+* uuu
+* vvv
+* ddd
+
+Blk Pixels:
+* 8x2 (16 bits, 2bpp)
