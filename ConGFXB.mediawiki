@@ -74,6 +74,13 @@ Framebuffer:
 * 320x200 graphics.
 * Size=16kB.
 
+Possible:
+* 80x50 text (640x400);
+* 320x200 4bpp graphics.
+* 640x200 2bpp graphics.
+* Size=32kB.
+
+
 === 4x4x2 in 64-bit Cells ===
 
 64 bit cell:
@@ -81,11 +88,11 @@ Framebuffer:
 * (61:0), Depends on Tag
 
 Tag:
-* 2: RGB555 Pair
+* 01: RGB555 Pair
 ** (61:47), ColorA (RGB555)
 ** (46:32), ColorB (RGB555)
 ** (31: 0), Pixel Bits
-* 3: YUVD
+* 11: YUVD
 ** (61:55), V
 ** (54:48), U
 ** (47:40), D
@@ -93,7 +100,7 @@ Tag:
 ** (31: 0), Pixel Bits
 
 
-=== Delta Color ===
+=== Delta Color Mode ===
 
 Encode color delta via ADPCM like scheme:
 * Range = 0..255
@@ -122,13 +129,9 @@ E Tables (8..0)
 
 Blk Color:
 * tt: Tag
-* ss: Index
 ** 2: adaptive delta
 ** 3: absolute (absolute values, e=7)
-* yyy
-* ddd
+* yyyy
+* dddd
 * uuu
 * vvv
-
-Blk Pixels:
-* 8x2 (16 bits, 2bpp)
