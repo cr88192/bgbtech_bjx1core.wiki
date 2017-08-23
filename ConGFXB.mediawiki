@@ -78,29 +78,50 @@ Possible:
 * 80x50 text (640x400);
 * 320x200 4bpp graphics.
 * 640x200 2bpp graphics.
+* 640x400 1bpp graphics.
 * Size=32kB.
+
+
+=== 4x4x2 in 32-bit Cells (Possible) ===
+
+Tag:
+* 00
+** 4x4x2, Pixel 0 is ColorA
+* 10
+** 4x4x2, Pixel 0 is ColorB
+
+In these blocks, the colors will be reused from the previous block.
 
 
 === 4x4x2 in 64-bit Cells ===
 
 64 bit cell:
-* (63:62), Tag
+* (63), Tag1
+* (62:48), ColorA
+* (47), Tag2
+* (46:32), ColorB
 * (61:0), Depends on Tag
 
 Tag:
 * 01: RGB555 Pair
-** (61:47), ColorA (RGB555)
+** (62:48), ColorA (RGB555)
 ** (46:32), ColorB (RGB555)
 ** (31: 0), Pixel Bits
 * 11: YUVD
-** (61:55), V
-** (54:48), U
-** (47:40), D
-** (39:32), Y
+** (62:56), U
+** (55:48), Y
+** (46:40), V
+** (39:32), D
 ** (31: 0), Pixel Bits
 
+Pixel Values:
+* 0=ColorA
+* 1=2/3A + 1/3B
+* 2=1/3A + 2/3B
+* 3=ColorB
 
-=== Delta Color Mode ===
+
+=== Delta Color Mode (Possible) ===
 
 Encode color delta via ADPCM like scheme:
 * Range = 0..255
