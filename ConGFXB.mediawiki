@@ -91,6 +91,7 @@ Tag:
 ** 4x4x2, Pixel 0 is ColorB
 
 In these blocks, the colors will be reused from the previous block.
+This block will use interpolated colors.
 
 
 === 4x4x2 in 64-bit Cells ===
