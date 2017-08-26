@@ -1,6 +1,6 @@
 Attempt at a more memory-dense Console+ColorCell display.
 
-=== 4x4x1 in 32-bit Cells ===
+=== 4x4x1 in 32-bit Cells (Drop, Replaced) ===
 
 Console will be based on 32-bit cells, which may represent:
 * A 4x4 grid of pixels at 1bpp.
@@ -82,47 +82,72 @@ Possible:
 * Size=32kB.
 
 
-=== 4x4x2 in 32-bit Cells (Possible) ===
+=== 4x4x1 and 4x4x2 in 32-bit Cells ===
+
+Typical Format
+* ttxx-xxxx xxxx-xxxx pppp-pppp pppp-pppp
+** tt is Tag
+** xxxx is color data.
+** pppp is poxel data.
 
 Tag:
 * 00
 ** 4x4x2, Pixel 0 is ColorA
-* 10
+** Whole block is pixel data.
+* 01
 ** 4x4x2, Pixel 0 is ColorB
+** Whole block is pixel data.
+* 10
+** (29, 27): ColorA.Y
+** (26, 24): ColorB.Y
+** (23, 22): ColorA.U
+** (21, 20): ColorA.V
+** (19, 18): ColorB.U
+** (17, 16): ColorB.V
+* 11
+** (29:26): Color.Y
+** (25:22): Color.D
+** (21:19): Color.U
+** (18:16): Color.V
+
 
 In these blocks, the colors will be reused from the previous block.
-This block will use interpolated colors.
+This blocks may use interpolated colors.
 
 
 === 4x4x2 in 64-bit Cells ===
 
 64 bit cell:
-* (63), Tag1
-* (62:48), ColorA
-* (47), Tag2
+* (63:62), Tag
+* (61:47), ColorA
 * (46:32), ColorB
 * (61:0), Depends on Tag
 
 Tag:
-* 01: RGB555 Pair
-** (62:48), ColorA (RGB555)
-** (46:32), ColorB (RGB555)
-** (31: 0), Pixel Bits
+* 00: Reserved
+* 01: Reserved
+* 10: YUV Pair
+** (61:55), ColorA.Y
+** (54:48), ColorB.Y
+** (47:44), ColorA.U
+** (43:40), ColorA.V
+** (39:36), ColorB.U
+** (35:32), ColorB.V
 * 11: YUVD
-** (62:56), U
-** (55:48), Y
-** (46:40), V
-** (39:32), D
+** (61:55), Color.U
+** (54:48), Color.V
+** (47:40), Color.Y
+** (39:32), Color.D
 ** (31: 0), Pixel Bits
 
 Pixel Values:
 * 0=ColorA
-* 1=2/3A + 1/3B
-* 2=1/3A + 2/3B
-* 3=ColorB
+* 1=ColorB
+* 2=2/3A + 1/3B
+* 3=1/3A + 2/3B
 
 
-=== Delta Color Mode (Possible) ===
+=== Delta Color Mode (Drop, Too Complicated) ===
 
 Encode color delta via ADPCM like scheme:
 * Range = 0..255
