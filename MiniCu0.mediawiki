@@ -25,18 +25,18 @@ Declaration syntax will be relatively constrained and simplified compared with C
 Simple Function:
  int func(int x, int y)
  {
-	return(3*x+y);
+ 	return(3*x+y);
  }
 
 Function using array and pointer:
  int func2(int x, int y)
  {
-	int[16] arr;	//Array of 16 integers
-	int* parr;		//Pointer to array
-	parr=arr;		//Convert array to pointer
-	arr[1]=y;		//assign via index
-	*parr=x;		//asign via pointer
-	return(arr[0]+parr[1]);
+ 	int[16] arr;	//Array of 16 integers
+ 	int* parr;		//Pointer to array
+ 	parr=arr;		//Convert array to pointer
+ 	arr[1]=y;		//assign via index
+ 	*parr=x;		//asign via pointer
+ 	return(arr[0]+parr[1]);
  }
 
 All declarations are, however, required to be visible within the scope they are used at the point of compilation (regardless of whether in the current translation unit or within an imported package).
