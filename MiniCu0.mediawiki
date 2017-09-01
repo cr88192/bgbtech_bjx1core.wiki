@@ -248,8 +248,6 @@ BlockStatement:
 * '''default''' ':'
 * ''identifier'' ':'
 ** Label
-* '''try''' ''block'' ( '''catch''' '''(''' ''args'' ''')''' ''catch-block'' )* ( '''finally''' ''final-block'' )
-* '''let_escape''' '''(''' ''var'' ''')''' ''body''
 * ''statement'' ';'
 
 Statement:
