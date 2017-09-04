@@ -52,6 +52,12 @@ In YUVD blocks:
 * Yn=Ym+D;
 * ColorA is (Ym,U,V); ColorB is (Yn,U,V)
 
+If (Tag==2) && (ColorB.V==0)
+* (29, 24): ColorA
+* (23, 18): ColorB
+* ColorA and ColorB index into a user defined 64-color palette.
+** Palette entries are given as 15-bit YUV744 values.
+
 
 === 4x4x2 in 64-bit Cells ===
 
