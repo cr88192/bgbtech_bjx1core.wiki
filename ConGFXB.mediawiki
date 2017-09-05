@@ -6,9 +6,13 @@ Framebuffer Modes:
 * 640x200, 2bpp, 32kB (32-bit Cell)
 * 640x240, 2bpp, 40kB (32-bit Cell)
 
-Framebuffer Base Address:
+Framebuffer Base Address (BJX1-64):
 * A0_A000_xxxx, Memory
 * A0_A001_FFxx, Registers
+
+Framebuffer Base Address (BJX1-32):
+* AA00_xxxx, Memory
+* AA01_FFxx, Registers
 
 
 === 4x4x1 and 4x4x2 in 32-bit Cells ===
