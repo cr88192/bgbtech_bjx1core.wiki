@@ -11,8 +11,9 @@ Framebuffer Base Address (BJX1-64):
 * A0_A001_FFxx, Registers
 
 Framebuffer Base Address (BJX1-32):
-* AA00_xxxx, Memory
-* AA01_FFxx, Registers
+* ACA0_xxxx, Memory
+* ACA1_FFxx, Registers
+* ACA2_FFxx, uDSP Mem/Regs
 
 
 === 4x4x1 and 4x4x2 in 32-bit Cells ===
@@ -93,3 +94,24 @@ Pixel Values:
 * 1=ColorB
 * 2=2/3A + 1/3B
 * 3=1/3A + 2/3B
+
+=== uDSP ===
+
+Mini Sound Output
+
+32-bit sound chunks, 16 samples.
+*  7: 0, Center
+* 15: 8, Max-Min
+* 31:16, Sample Bits
+
+64-bit sound chunks, 16/32 samples.
+*  7: 0, Tag
+* 15: 8, Low Bits
+* 23:16, Center
+* 31:24, Max-Min
+* 63:32, Sample Bits
+** 16 samples at 2 bit
+** 32 samples at 1 bit
+
+Sample Rate, 16kHz
+* Buffer Size 1kB, 1/4s
