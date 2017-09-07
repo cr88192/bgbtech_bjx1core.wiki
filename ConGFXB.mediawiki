@@ -115,3 +115,15 @@ Mini Sound Output
 
 Sample Rate, 16kHz
 * Buffer Size 1kB, 1/4s
+
+Update:
+* Sound quality was unacceptably poor in prototypes.
+
+Idea2:
+* uDSP consisting of multiple ADPCM blocks.
+** Use IMA style rules.
+* 2kB buffer, 128B blocks (256 samples).
+** Plays in a ring.
+** 16x 32b holds block params.
+*** 15: 0=Base Sample
+*** 23:16=Sample Step
