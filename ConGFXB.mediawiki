@@ -100,29 +100,22 @@ Pixel Values:
 Mini Sound Output
 
 32-bit sound chunks, 16 samples.
-*  7: 0, Center
-* 15: 8, Max-Min
-* 31:16, Sample Bits
-
-64-bit sound chunks, 16/32 samples.
-*  7: 0, Tag
-* 15: 8, Low Bits
+* 15: 0, Sample Bits
 * 23:16, Center
 * 31:24, Max-Min
-* 63:32, Sample Bits
-** 16 samples at 2 bit
-** 32 samples at 1 bit
 
 Sample Rate, 16kHz
 * Buffer Size 1kB, 1/4s
 
-Update:
-* Sound quality was unacceptably poor in prototypes.
+64-bit blocks, 16 samples
+* 47: 0, Samples (16x 3b)
+* 53:48, Sample Step Size
+* 63:54, Sample Predictor (Signed 10 bits).
 
 Idea2:
 * uDSP consisting of multiple ADPCM blocks.
 ** Use IMA style rules.
-* 2kB buffer, 128B blocks (256 samples).
+* 2kB buffer, 64 bit blocks (16 samples).
 ** Plays in a ring.
 ** 16x 32b holds block params.
 *** 15: 0=Base Sample
