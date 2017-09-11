@@ -119,8 +119,14 @@ Sample Rate, 16kHz
 * 63:54, Sample Predictor (Signed 10 bits).
 
 Sample Step is encoded as a 4.2 minifloat.
-* (4, 5, 6, 7), (8, 10, 12, 14), (16, 20, 24, 28), (32, 40, 48, 56)
-* (64, 80, 96, 112), (128, 160, 192, 224), (256, 320, 384, 448), (512, 640, 768, 896)
+*  0.. 7: (4, 5, 6, 7), (8, 10, 12, 14)
+*  8..15: (16, 20, 24, 28), (32, 40, 48, 56)
+* 16..23: (64, 80, 96, 112), (128, 160, 192, 224)
+* 24..31: (256, 320, 384, 448), (512, 640, 768, 896)
+* 32..39: (1024, 1280, 1536, 1792), (2048, 2560, 3072, 3584)
+* 40..47: (4096, 5120, 6144, 7168), (8192, 10240, 12288, 14336)
+* 48..55: (16384, 20480, 24576, 28672), (32768, 40960, 49152, 57344)
+* 56..63: (65536, x, x, x), (x, x, x, x)
 
 Sample Values are:
 * 0, +(1*step/8)
@@ -131,3 +137,10 @@ Sample Values are:
 * 5, -(3*step/8)
 * 6, -(5*step/8)
 * 7, -(7*step/8)
+
+57-63 will be special cases.
+* 63: 4/3 Absolute samples.
+** Samples are encoded as an absolute value between -32768 and 32767.
+** Even samples are 4 bit, odd samples are 3 bit.
+** Low 48 bits are high 3 bits for each sample.
+** High 8 bits are the lower bit for each sample.
