@@ -144,6 +144,6 @@ Sample Values are:
 ** Even samples are 4 bit, odd samples are 3 bit.
 ** Low 48 bits are high 3 bits for each sample.
 ** High 8 bits are the lower bit for each sample.
-* 62: 5-bit Center, 5-bit Range (R=65536, Mp/Np=2048, MinSt=256)
-* 61: 6-bit Center, 4-bit Range (R=16384, Mp/Np=1024, MinSt=128)
-* 60: 7-bit Center, 3-bit Range (R=4096, Mp/Np=512, MinSt=64)
+* 62: 5-bit Center, 5-bit Range (R=65536, Mp/Np=2048, MaxSt=8192, MinSt=256)
+* 61: 6-bit Center, 4-bit Range (R=16384, Mp/Np=1024, MaxSt=4096, MinSt=128)
+* 60: 7-bit Center, 3-bit Range (R=4096, Mp/Np=512, MaxSt=2048, MinSt=64)
