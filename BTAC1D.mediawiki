@@ -14,6 +14,12 @@ Stereo:
 ** Possibly by merging two stereo blocks into a single larger joint-block.
 
 
+Possible Design Change (Overall block layout):
+*  5: 0, Step/Tag
+* 15: 6, 10-bit Sample.
+* 63:16, Sample Bits
+
+
 === ADPCM Blocks ===
 
 64-bit blocks, 16 samples
