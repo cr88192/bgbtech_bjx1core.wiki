@@ -69,7 +69,7 @@ Bits 47:46, Tag
 ** Sample split into 6 bit center w/ 4-bit side.
 
 
-=== Range Subdiv Blocks ===
+=== Range Subdiv Blocks (Mono/Split) ===
 
 Step Sizes 57-63 will be special cases.
 * 63: 4/3 Absolute samples.
