@@ -15,8 +15,8 @@ Stereo:
 
 
 Possible Design Change (Overall block layout):
-*  5: 0, Step/Tag
-* 15: 6, 10-bit Sample.
+*  5: 0, Sample Step Size / Tag
+* 15: 6, 10-bit Sample Predictor.
 * 63:16, Sample Bits
 
 
