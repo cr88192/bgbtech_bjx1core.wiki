@@ -25,9 +25,9 @@ Possible Design Change (Overall block layout):
 === ADPCM Blocks (Mono, Split Stereo) ===
 
 64-bit blocks, 16 samples
-* 47: 0, Samples (16x 3b)
-* 53:48, Sample Step Size
-* 63:54, Sample Predictor (Signed 10 bits).
+*  5: 0, Sample Step Size / Tag
+* 15: 6, Sample Predictor (Signed 10-bit).
+* 63:16, Sample Bits (16x 3b)
 
 Sample Step is encoded as a 4.2 minifloat.
 *  0.. 7: (4, 5, 6, 7), (8, 10, 12, 14)
@@ -60,13 +60,32 @@ Samples are packed starting from the low-order bits and moving upwards.
 
 === ADPCM Blocks (Joint-Stereo 64b blocks, Possible) ===
 
-Bits 47:46, Tag
-* Tag=0/2, Interpret as mono block (Left and Right are duplicates).
+Bits 17:16, Tag (Tag==3)
+* Tag=0..2, Interpret as mono block (Left and Right are duplicates | Constant Offset).
 * Tag=3, Joint Stereo
-** Bits 31: 0, Center, 16x 2b
-** Bits 39:32, Side Samples, 4x 2b
-** Bits 45:40, Side Step
-** Sample split into 6 bit center w/ 4-bit side.
+
+Tag==3
+* Bits 63:32, Center Sample Bits, 16x 2b
+* Bits 31:24, Side Sample Bits, 4x 2b
+* Bits 23:18, Side Predictor (Signed 6-bit)
+* Bits 17:16, Tag (Tag==3)
+* Bits 15:10, Center Predictor (Signed 6-bit)
+* Bits  9: 6, Side Step (4 bit)
+* Bits  5: 0, Sample Step Size / Tag
+
+Side Step, 3.1 MiniFloat
+*  0.. 3: (  256,   384), (  512,   768)
+*  4.. 7: ( 1024,  1536), ( 2048,  3072)
+*  8..11: ( 4096,  6144), ( 8192, 12288)
+* 12..15: (16384, 24576), (32768, 49152)
+
+These minifloats map to the 4.2 format internally, so sample steps are done the same as with 4.2 minifloats.
+
+Sample Steps:
+* 0, +(1*step/8), StepIndex--
+* 1, +(5*step/8), StepIndex++
+* 2, -(1*step/8), StepIndex--
+* 3, -(5*step/8), StepIndex++
 
 
 === Range Subdiv Blocks (Mono/Split) ===
@@ -75,11 +94,13 @@ Step Sizes 57-63 will be special cases.
 * 63: 4/3 Absolute samples.
 ** Samples are encoded as an absolute value between -32768 and 32767.
 ** Even samples are 4 bit, odd samples are 3 bit.
-** Low 48 bits are high 3 bits for each sample.
-** High 8 bits are the lower bit for each sample.
+** High 48 bits are high 3 bits for each sample.
+** High 8 bits for the center are the lower bit for each sample.
+** Bits 6/7=0, Center Range=65536
+** Bits 6/7=1, Center Range=32768
 * 62: 5-bit Center, 5-bit Range (R=65536, Mp/Np=2048, MaxSt=8192, MinSt=256)
 * 61: 6-bit Center, 4-bit Range (R=16384, Mp/Np=1024, MaxSt=4096, MinSt=128)
-* 60: 7-bit Center, 3-bit Range (R=4096, Mp/Np=512, MaxSt=2048, MinSt=64)
+* 60: 7-bit Center, 3-bit Range (R= 4096, Mp/Np= 512, MaxSt=2048, MinSt= 64)
 
 In modes 60..62, the sample range is unpacked, and each sample will interpolate between the minimum and maximum values.
 * 0=Min
@@ -91,11 +112,38 @@ In modes 60..62, the sample range is unpacked, and each sample will interpolate 
 Note that range may only cover part of the space, thus more precision is gained at the expense of a smaller range.
 
 
+=== Range Subdiv Blocks (Joint-Stereo 64-bit Blocks) ===
+
+63: Absolute, Joint-Stereo
+* Bits 6/7=2, Center Range=65536, Side Range=16384
+* Bits 6/7=3, Center Range=32768, Side Range= 8192
+** Center is 16x 3b
+** 15:8, Side Bits is 4x 2b
+
+
+Step Sizes 58/59 will be special cases.
+* 59: 5-bit Center Predictor, 5-bit Center Range
+** 4-bit Side Predictor, 4-bit Side Range
+* 58: 6-bit Center Predictor, 4-bit Center Range
+** 5-bit Side Predictor, 3-bit Side Range
+
+Predictor/Range
+* High bits are predictor. 
+* Low bits are range.
+
+Subdiv
+* Bits 63:32, Center Sample Bits, 16x 2b
+* Bits 31:24, Side Sample Bits, 4x 2b
+* Bits 23:16, Side Predictor/Range
+* Bits 15: 6, Center Predictor/Range
+* Bits  5: 0, Tag
+
+
 === Joint-Stereo Blocks (128-bit, Possible) ===
 
 Joint Stereo (Possible):
 * Left, Step=58
-** 15:0, Adds 1 bit/sample to center channel.
+** 15: 0, Adds 1 bit/sample to center channel.
 ** 31:16, Side Samples (4x 4bit)
 ** 41:32, Low order center/side predictor bits.
 ** 47:42, Side Step Size
