@@ -112,7 +112,7 @@ In modes 60..62, the sample range is unpacked, and each sample will interpolate 
 Note that range may only cover part of the space, thus more precision is gained at the expense of a smaller range.
 
 
-=== Range Subdiv Blocks (Joint-Stereo 64-bit Blocks) ===
+=== Range Subdiv Blocks (Joint-Stereo 64b blocks, Possible) ===
 
 63: Absolute, Joint-Stereo
 * Bits 6/7=2, Center Range=65536, Side Range=16384
