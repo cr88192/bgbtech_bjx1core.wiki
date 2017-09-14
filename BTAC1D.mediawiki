@@ -10,16 +10,12 @@ Basic Design:
 
 
 Stereo:
-* May be achieved by interleaving left/right blocks.
-* A joint-stereo coding may be considered.
-** Possibly by merging two stereo blocks into a single larger joint-block.
-** Will still use stereo bitrate, but may allow higher perceived quality.
-
-
-Possible Design Change (Overall block layout):
-*  5: 0, Sample Step Size / Tag
-* 15: 6, 10-bit Sample Predictor.
-* 63:16, Sample Bits
+* May be achieved by interleaving left/right blocks (Split Stereo).
+* A Joint-Stereo coding may be used.
+** Will be 64b and 128b block mode.
+** 64b will be Mono/Joint (4bit / Sample)
+** 128b will be Split/Joint (8bit / Sample)
+** Possible is 32kHz 64b, and 16kHz 128b
 
 
 === ADPCM Blocks (Mono, Split Stereo) ===
@@ -139,14 +135,17 @@ Subdiv
 * Bits  5: 0, Tag
 
 
-=== Joint-Stereo Blocks (128-bit, Possible) ===
+=== Stereo Blocks (128-bit, Possible) ===
+
+Split Stereo:
+* Will be encoded as two 64-bit mono blocks.
+** First=Left, Second=Right
 
 Joint Stereo (Possible):
 * Left, Step=58
-** 15: 0, Adds 1 bit/sample to center channel.
+**  5: 0, Tag (58)
+**  9: 6, Side Step Index
+** 15:10, Side Predictor
 ** 31:16, Side Samples (4x 4bit)
-** 41:32, Low order center/side predictor bits.
-** 47:42, Side Step Size
-** 53:48, Tag (58)
-** 63:54, Side Predictor
-* Right, Encodes Center Channel
+** 63:32, Adds 2 bit/sample to center channel.
+* Right Block, Encodes Center Channel
