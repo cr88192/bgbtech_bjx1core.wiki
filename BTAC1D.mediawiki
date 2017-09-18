@@ -17,6 +17,20 @@ Stereo:
 ** 128b will be Split/Joint (8bit / Sample)
 ** Possible is 32kHz 64b, and 16kHz 128b
 
+Update:
+* Using a 1kHz clock to feed in blocks rather than a buffer.
+* May consider split-stereo rather than joint stereo.
+** Mono cases would then consist of feeding in the same blocks for both channels.
+*** 00: Block A, Low Half (Mono/Center/Left)
+*** 04: Block A, High Half (Mono/Center/Left)
+*** 10: Block B, Low Half (Mono/Center/Left)
+*** 14: Block B, High Half (Mono/Center/Left)
+*** 20: Block C, Low Half (Side/Right)
+*** 24: Block C, High Half (Side/Right)
+*** 30: Block D, Low Half (Side/Right)
+*** 34: Block D, High Half (Side/Right)
+*** x8..xC: For if blocks are extended to 128 bits.
+
 
 === ADPCM Blocks (Mono, Split Stereo) ===
 
@@ -55,6 +69,11 @@ Samples are packed starting from the low-order bits and moving upwards.
 
 
 === ADPCM Blocks (Joint-Stereo 64b blocks, Possible) ===
+
+Test:
+* Quality seems too low to justify complexity.
+* Generally beaten out by Joint-Stereo subdiv blocks.
+
 
 Bits 17:16, Tag (Tag==3)
 * Tag=0..2, Interpret as mono block (Left and Right are duplicates | Constant Offset).
