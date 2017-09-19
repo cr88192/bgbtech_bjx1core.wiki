@@ -154,6 +154,18 @@ Subdiv
 * Bits  5: 0, Tag
 
 
+=== Mono 128-bit ===
+
+Mono 128-Block
+*   5: 0, Tag (57)
+*   7: 6, Resv
+*  13: 8, Step
+*  31:14, Resv
+*  47:32, Predictor/Center
+*  63:48, Range
+* 127:64, Sample Bits, 4 bit/sample
+
+
 === Stereo Blocks (128-bit, Possible) ===
 
 Split Stereo:
