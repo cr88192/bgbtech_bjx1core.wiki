@@ -1,0 +1,26 @@
+uROM will be a special ROM and operating mode for handing operations which are not implemented directly by the core.
+* Purpose is to allow normal ISRs to use the full ISA.
+
+Instruction Decoding:
+* ID stage fails to handle operation.
+* EX, triggers UDOP exception.
+** Sets UROM exception state;
+** Transfers control to uROM handler entry point.
+** uROM attempts to handle instruction.
+** If this fails, raises invalid operation state and leaves uROM mode.
+
+uROM Mode:
+* Uses a restricted subset of the ISA.
+* Uses a dedicated internal register bank.
+** R0_UR .. R7_UR: Replace normal R0..R7
+** R4_UR will be initialized with the faulting instruction word
+** Will have a small scratchpad space.
+* May not transfer control outside of the uROM area.
+* May not directly access RAM if MMU is active.
+** It is not be possible to handle a TLB or cache miss.
+
+Special Instructions:
+* UR_LD Rm, Rn_UR  //Load external GPR into Rn_UR
+* UR_ST Rm_UR, Rn  //Store Rm_UR to external GPR
+* UR_RTE  //return to normal execution.
+* UR_RTU  //return but generate UD fault.
