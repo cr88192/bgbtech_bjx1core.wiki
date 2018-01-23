@@ -116,7 +116,7 @@ Event Rails:
 
 Example of an event:
  ushort tt0;  //mod 65521 tick timer
- event(clock1kHz) {
+ event(clock1MHz) {
    ushort i;
    i=tt0+1;  //local state
    if(i>=65521)
