@@ -1,0 +1,81 @@
+BGBTech WideJex 1
+* Another Random ISA idea.
+* VLIW Based.
+* Instruction blocks are 128 bits.
+** Organized as 6 instruction words, each 20 bits wide.
+** Either interpreted as 2 blocks of 3 instructions, or 1 block of 6 instructions.
+
+Registers:
+* Uses 16 registers each of which is 64 bits.
+** R15 will be a Stack Pointer.
+*** For many operations, will be Read Only.
+
+* Layout:
+** Bits   3:  0: Tag0
+** Bits  23:  4: Op1
+** Bits  43: 24: Op2
+** Bits  63: 44: Op3
+** Bits  67: 64: Tag1
+** Bits  87: 68: Op4
+** Bits 107: 88: Op5
+** Bits 127:108: Op6
+* Tag: wabc: Wide, A/B/C
+** W: Indicates whether the following block may run in parallel.
+*** Tag0.W: Whether to treat block as 2x3 or 1x6 ops.
+*** Tag1.W: Whether the following block may be chained (if Tag0.W=1)
+** A/B/C will be a context dependent bit local to each Slot.
+
+* If Tag0.W is Clear:
+** First cycle, Op1/2/3 are executed in Slots 1/2/3.
+** Next cycle, Op4/5/6 are executed in Slots 1/2/3.
+* If Tag0.W is Set:
+** First cycle, Op1/2/3/4/5/6 are executed in Slots 1/2/3/4/5/6.
+** Next cycle, the next word is executed.
+
+Some instructions will be specific to specific slots.
+* Compare and Branch instructions may only appear in Slot1.
+* Normal branches will have two Delay slots.
+** If Tag.A is set, interpret it as a non-delay branch.
+* Compare Ops: Tag.A, 0=QWord, 1=DWord
+
+
+Instructions:
+* OOdst, Arith Ops
+* 00000: NOP / TRAP
+* 010ds: MOV      Rs, Rd
+* 011st: CMPEQ    Rs, Rt  //Slot 1, Compare for Equality
+* 012st: CMPGT    Rs, Rt  //Slot 1, Compare for Greater Than (Signed)
+* 013st: CMPHI    Rs, Rt  //Slot 1, Compare for Greater Than (Unsigned)
+* 014xx: -
+* ...
+* 01Exx: -
+* 01F00: RTS              //Return from Subroutine
+* 02iii: BSR      label   //Slot 1, Branch Subroutine
+* 03iii: BRA      label   //Slot 1, Branch Unconditional
+* 04iii: BT       label   //Slot 1, Branch True
+* 05iii: BF       label   //Slot 1, Branch False
+* 06dst: SELT Rs, Rt, Rd  //Select Rs or Rt based on SR.T
+* 07dii: MOV  #imm8s, Rd  //Narrow Constant
+* 08dst: ADD  Rs, Rt, Rd
+* 09dst: SUB  Rs, Rt, Rd
+* 0Adst: MUL  Rs, Rt, Rd  //Narrow Multiply
+* 0Bdst: AND  Rs, Rt, Rd
+* 0Cdst: OR   Rs, Rt, Rd
+* 0Ddst: XOR  Rs, Rt, Rd
+* 0Edst: SHAD Rs, Rt, Rd  //Arithmetic Shift
+* 0Fdst: SHLD Rs, Rt, Rd  //Logical Shift
+* 10dsi: MOVD     Rs, @(Rd, disp4)  //Store DWord
+* 11dsi: MOVQ     Rs, @(Rd, disp4)  //Store QWord
+* 12dsi: MOVD     @(Rs, disp4), Rd  //Load DWord (Sign Extend)
+* 13dsi: MOVQ     @(Rs, disp4), Rd  //Load QWord
+* 14dst: MOVB     Rs, @(Rd, Rt)  //Store Byte
+* 15dst: MOVW     Rs, @(Rd, Rt)  //Store Word
+* 16dst: MOVD     Rs, @(Rd, Rt)  //Store DWord
+* 17dst: MOVQ     Rs, @(Rd, Rt)  //Store QWord
+* 18dst: MOVSB    @(Rs, Rt), Rd  //Load Byte (Sign Extend)
+* 19dst: MOVSW    @(Rs, Rt), Rd  //Load Word (SX)
+* 1Adst: MOVSD    @(Rs, Rt), Rd  //Load DWord (SX)
+* 1Bdst: MOVQ     @(Rs, Rt), Rd  //Load QWord
+* 1Cdst: MOVUB    @(Rs, Rt), Rd  //Load Byte (Zero Extend)
+* 1Ddst: MOVUW    @(Rs, Rt), Rd  //Load Word (ZX)
+* 1Edst: MOVUD    @(Rs, Rt), Rd  //Load DWord (ZX)
