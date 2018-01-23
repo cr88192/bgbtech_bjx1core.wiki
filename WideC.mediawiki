@@ -1,6 +1,7 @@
 Idea:
 * C-like language intended to better utilize VLIW style processors.
 ** Will take some inspiration from C and Verilog.
+** May borrow some syntax and semantics from my BGBScript2 language.
 * Should be kept ABI and link compatible with C to what extent appropriate.
 ** There "may" be a difference between this and C regarding the treatment of types whose sizes differ.
 * May retain the use of a C style preprocessor.
@@ -25,17 +26,18 @@ Ordering:
 ** Unlike C, it will not be safe to "protect" an unsafe operation within one of these operators.
 ** Similarly, the result of modifying variables within such an expression is undefined.
 ** Implicitly, the result of these expressions will decay to merely to a true/false status.
-** The value of the terminating sub-expression is not preserved.
+** The value of the terminating sub-expression is not preserved for && or ||.
 * "if()", "if!()", and "if?()"
 ** Normal "if()" will leave it up to the compiler's judgement which semantics are more appropriate.
-*** Will behave as "if!()" if any ":=" ops are found within the body.
+*** Will behave as "if!()" if any ":=" operations are found within the body.
 ** "if!()" will have an explicit flow.
 *** As such, it will behave like a traditional C style "if()"
-*** Operations within a not-taken branch of an "if!()" may not execute.
+*** Operations within a not-taken branch of an "if!()" may not be executed.
 ** "if?()" will have selective flow.
 ** Accessing memory within an "if" may still take place even if the branch is "not taken".
-*** Instead, operations within a not-taken if block will be ignored.
-*** Generally, the results of any assignments within the "if?" will be "selected".
+*** Instead, the results of operations within a not-taken if block will be ignored.
+*** Generally, the results of any assignments within the "if?" block will be "selected".
+** Variable assignment will not be allowed within a conditional expression.
 * "for()", "for!()" and "for?()"
 ** Will be similar to the "if()" case.
 ** "for!()" will never unroll.
@@ -44,6 +46,11 @@ Ordering:
 ** "name!()" may forbid inlining, and force sequential execution.
 ** Called unctions "may" be allowed to execute concurrently with the caller.
 ** As such, using the result of a function may be what determines when execution finishes.
+* "switch()"/"case", will follow a C-like syntax.
+** Either an explicit "break" or "continue" is required.
+*** Multiple consecutive 'case' expressions will not require a continue.
+** "switch!" and "switch?" will behave similarly to their "if" equivalents.
+*** The behavior of "switch?" will depend on whatever is appropriate for the target.
 
 Expressions:
 * Will have similar operators and precedence to other C-like languages.
@@ -82,6 +89,38 @@ Types:
 *** The results of storing an out-of-range value are undefined.
 *** Realistically, the implementation "should" discard bits outside the defined range.
 
-Possible:
+Bit Vectors:
 * May adopt "var(max..min)" as a bit-range syntax similar to that in VL.
 * type { exprlist } may similarly compose a value from expressions.
+** "ulong { word1, word2, word3, word4 }", compose a 64-bit value from four 16-bit words.
+** The sum of the widths of the source types must match the width of the destination.
+** Bitrange accesses will use the range as their width.
+** "ureg" or "sreg" may be used to compose values of non-power-of-2 widths.
+*** "ureg(15) { red(7..3),  green(7..3),  blue(7..3) }"
+
+Arrays:
+* "type[size] name;", Declare an array of a given size.
+** Will be given a fixed time and a lifetime determined by the enclosing scope.
+** Arrays will be accessed as "name[index]".
+*** Like pointers, array access order will depend on "=" vs ":=".
+
+Event Rails:
+* Some events may take place within a "event rail", where the event is assumed to complete within a given time period.
+* These will use an "event" block.
+* "::=" will be a special assignment operator for the end of an event.
+** These will set up the state for the next event.
+** The result of these operations will not be immediately visible within the current event.
+* The compiler may generate an error if the block can't be proven to complete within a given time period.
+** The use of "if!", "for!", "case!", or "name!()" calls may be disallowed within events.
+** At its discretion, the compiler may disallow any operations which would require branching control flow.
+
+Example of an event:
+ ushort tt0;  //mod 65521 tick timer
+ event(clock1kHz) {
+   ushort i;
+   i=tt0+1;  //local state
+   if(i>=65521)
+     i=0;
+   tt0::=i;  //write back the updated state.
+ }
+
