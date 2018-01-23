@@ -9,8 +9,8 @@ Ordering:
 * Will split assignment into '=' and ':=' operators.
 * '=' will imply relative sequential ordering.
 ** These will be ordered relative to their dependent variables, but not relative to independent expressions.
-** The '=' operator will behave as if it has replaced the prior versions of the variable within its path.
-*** Where multiple control-paths converge, the variable will select the version from the path taken.
+** The '=' operator will behave as if it has replaced the prior versions of the variable within its execution path.
+*** When multiple control-paths converge, the variable will select the version from the path taken.
 *** This new version will be seen as a new instance of the variable.
 * ':=' will imply strict sequential ordering.
 ** Any operations before the := will be assumed to be complete following the assignment.
@@ -50,6 +50,18 @@ Expressions:
 * "a..b": Will be a range operator, expressing a range of values.
 ** Maybe adopt 'z' for pattern matching?
 
+For example:
+ if(c) {
+   x=y;
+ } else {
+   x=z;
+ }
+may reduce to the equivalent of:
+ x.0=y;
+ x.1=z;
+ x.2=(c ? x.0 : x.1);
+with ?: implemented via a conditional move or similar construct.
+
 Types:
 * char: character type, ambiguous.
 * bool: 1 bit, only logically holds 0 or 1.
@@ -69,3 +81,7 @@ Types:
 ** May be implemented similar to C bitfields.
 *** The results of storing an out-of-range value are undefined.
 *** Realistically, the implementation "should" discard bits outside the defined range.
+
+Possible:
+* May adopt "var(max..min)" as a bit-range syntax similar to that in VL.
+* type { exprlist } may similarly compose a value from expressions.
