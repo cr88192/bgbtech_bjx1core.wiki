@@ -56,6 +56,8 @@ Expressions:
 * Will have similar operators and precedence to other C-like languages.
 * "a..b": Will be a range operator, expressing a range of values.
 ** Maybe adopt 'z' for pattern matching?
+* "name!" may be used to synchronize over access to an array or pointer (similar to ":=").
+** "x=*p!;", perform a synchronous read from p.
 
 For example:
  if(c) {
@@ -107,12 +109,14 @@ Arrays:
 Event Rails:
 * Some events may take place within a "event rail", where the event is assumed to complete within a given time period.
 * These will use an "event" block.
-* "::=" will be a special assignment operator for the end of an event.
+* "::=" will be a special assignment operator for the output state of an event.
 ** These will set up the state for the next event.
 ** The result of these operations will not be immediately visible within the current event.
+** Variables outside the scope of an event may be implicitly read-only during the event.
 * The compiler may generate an error if the block can't be proven to complete within a given time period.
 ** The use of "if!", "for!", "case!", or "name!()" calls may be disallowed within events.
 ** At its discretion, the compiler may disallow any operations which would require branching control flow.
+** Synchronous operations may be implicitly disallowed within events.
 
 Example of an event:
  ushort tt0;  //mod 65521 tick timer
