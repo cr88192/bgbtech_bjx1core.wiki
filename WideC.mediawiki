@@ -1,0 +1,71 @@
+Idea:
+* C-like language intended to better utilize VLIW style processors.
+** Will take some inspiration from C and Verilog.
+* Should be kept ABI and link compatible with C to what extent appropriate.
+** There "may" be a difference between this and C regarding the treatment of types whose sizes differ.
+* May retain the use of a C style preprocessor.
+
+Ordering:
+* Will split assignment into '=' and ':=' operators.
+* '=' will imply relative sequential ordering.
+** These will be ordered relative to their dependent variables, but not relative to independent expressions.
+** The '=' operator will behave as if it has replaced the prior versions of the variable within its path.
+*** Where multiple control-paths converge, the variable will select the version from the path taken.
+*** This new version will be seen as a new instance of the variable.
+* ':=' will imply strict sequential ordering.
+** Any operations before the := will be assumed to be complete following the assignment.
+** This operator will behave as if it has modified the variable.
+** Absent explicit ordering ops, the access order to memory is undefined.
+*** "x=*p; *p=y;" will not itself be sufficient to ensure x gets its value before y is assigned.
+*** "x=*p; *p:=y;" will ensure that x receive the pre-assignment value.
+*** A similar rule will apply to global variables as seen from outside the normal execution flow.
+
+* '?:', it will be undefined whether only one or both of the expressions are evaluated.
+** Similar for && and ||
+** Unlike C, it will not be safe to "protect" an unsafe operation within one of these operators.
+** Similarly, the result of modifying variables within such an expression is undefined.
+** Implicitly, the result of these expressions will decay to merely to a true/false status.
+** The value of the terminating sub-expression is not preserved.
+* "if()", "if!()", and "if?()"
+** Normal "if()" will leave it up to the compiler's judgement which semantics are more appropriate.
+*** Will behave as "if!()" if any ":=" ops are found within the body.
+** "if!()" will have an explicit flow.
+*** As such, it will behave like a traditional C style "if()"
+*** Operations within a not-taken branch of an "if!()" may not execute.
+** "if?()" will have selective flow.
+** Accessing memory within an "if" may still take place even if the branch is "not taken".
+*** Instead, operations within a not-taken if block will be ignored.
+*** Generally, the results of any assignments within the "if?" will be "selected".
+* "for()", "for!()" and "for?()"
+** Will be similar to the "if()" case.
+** "for!()" will never unroll.
+** "for?()" will always unroll, and may execute each cycle concurrently.
+* Functions may be inlined aggressively.
+** "name!()" may forbid inlining, and force sequential execution.
+** Called unctions "may" be allowed to execute concurrently with the caller.
+** As such, using the result of a function may be what determines when execution finishes.
+
+Expressions:
+* Will have similar operators and precedence to other C-like languages.
+* "a..b": Will be a range operator, expressing a range of values.
+** Maybe adopt 'z' for pattern matching?
+
+Types:
+* char: character type, ambiguous.
+* bool: 1 bit, only logically holds 0 or 1.
+** The implementation is allowed to use more bits if this is cheaper.
+* byte / uint8: 8 bits, unsigned.
+* sbyte / int8: 8 bits, signed.
+* short / int16: 16 bits, signed.
+* ushort / uint16: 16 bits, unsigned.
+* int / int32: 32 bits, signed.
+* uint / uint32: 32 bits, unsigned.
+* long / int64: 64 bits, signed.
+* ulong / uint64: 64 bits, unsigned.
+* ureg(sz): Register of a given number of bits, unsigned.
+* sreg(sz): Register of a given number of bits, signed.
+** Its storage size will be at least this many bits, but may decay into one of the above.
+** Any bit-packing or storage concerns are left at the discretion of the compiler.
+** May be implemented similar to C bitfields.
+*** The results of storing an out-of-range value are undefined.
+*** Realistically, the implementation "should" discard bits outside the defined range.
