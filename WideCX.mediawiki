@@ -9,10 +9,13 @@ WideCX:
 New 'keywords':
 * forq, concurrent for
 ** Concurrent for, decays into for.
+** If applicable, requests loop to be unrolled.
 * ifq
-** concurrent if, decays into if.
+** Concurrent if, decays into if.
+** If applicable, requests if to be transformed into a branch-free form.
 * selq(cond, a, b)
 ** Concurrent select, decays into "cond?a:b".
+** If applicable, requests a branch-free selection.
 * switchq(cond)
 ** Likewise, decays into switch.
 
