@@ -1,3 +1,4 @@
+
 Idea:
 * C-like language intended to better utilize VLIW style processors.
 ** Will take some inspiration from C and Verilog.
@@ -5,6 +6,7 @@ Idea:
 * Should be kept ABI and link compatible with C to what extent appropriate.
 ** There "may" be a difference between this and C regarding the treatment of types whose sizes differ.
 * May retain the use of a C style preprocessor.
+* Also Possible [[WideCX]]
 
 Ordering:
 * Will split assignment into '=' and ':=' operators.
