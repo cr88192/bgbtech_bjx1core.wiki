@@ -13,3 +13,16 @@ New 'keywords':
 ** concurrent if, decays into if.
 * selq(cond, a, b)
 ** Concurrent select, decays into "cond?a:b".
+* switchq(cond)
+** Likewise, decays into switch.
+
+New modifiers:
+* unstrict
+** Similar to restrict, but more implies "I know it may alias, but I don't care that it does".
+*** If aliasing occurs, the results will be indeterminate.
+** Used with variables, implies relative-sequential semantics.
+** Used with functions, implies the ability to use relaxed semantics for inlining.
+
+Events:
+* These don't have a good/obvious way to decay into normal C code.
+* Would require library support.
