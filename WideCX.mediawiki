@@ -1,0 +1,15 @@
+WideCX:
+* Possible fine-grain concurrency extensions to C.
+* Ideally, should be done in a way that doesn't break compatibility.
+** Existing C code should work as-is.
+** It should be possible to make the code work in a compiler without these extensions.
+* Possible: 'btwidec.h' header which exposes any new keywords.
+** Using this hearer or a wrapper with another compiler could provide legacy C compatibility.
+
+New 'keywords':
+* forq, concurrent for
+** Concurrent for, decays into for.
+* ifq
+** concurrent if, decays into if.
+* selq(cond, a, b)
+** Concurrent select, decays into "cond?a:b".
