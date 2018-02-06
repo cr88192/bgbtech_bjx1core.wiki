@@ -2,61 +2,58 @@ BGBTech WideJex 1
 * Another Random ISA idea.
 * VLIW Based.
 * Instruction blocks are 64 or 128 bits.
-** Organized as 3 or 6 instruction words, each 20 bits wide.
-** A 128-bit block is either interpreted as 2 blocks of 3 instructions, or 1 block of 6 instructions.
+** These will encode 2 or 4 logical instructions.
+* Each logical instruction will be 24 bits.
+* Will constrain the positions in which instructions can appear.
+** Each 128-bit cache block is divided into positions.
+*** (PC&15): 0, 2, 4, 6, 8, A, C, E.
+** 16 and 32 bit (SH/BJX1) instructions may appear in any position.
+** Standalone 64-bit blocks may in 0..A if W=0.
+** 64-bit blocks may only appear in position 0 or 8 if W=1.
+** 128-bit blocks may only appear in position 0 (128-bit aligned)
+* Actual width of core is variable.
+** Whether 2, 4, or more instructions may execute per cycle is not defined.
+** Code should not be generated to depend on a particular width.
 
-== Possibility 1 ==
 
-Block Alignment:
-* Blocks encoding 3 instructions will have 64 bit alignment.
-* Blocks encoding 6 instructions will have 128 bit alignment.
-** 64 and 128 bit blocks may be mixed so long as alignment is observed.
+64-bit block:
+* 8CAt_uuvv_uuuu_vvvv
+* t=WABC
+** W: Allow Chain
+** A: XE/A (Slot 1)
+** B: XE/B (Slot 2)
+** C: Reserved (0)
+* W:
+** Setting this bit allows the following block to execute in parallel.
+** Only allowed to be set at positions 0 or 8.
+** If a 64-bit block chains from position 8, effective width is undefined.
+* XE:
+** Changes the encoding/interpretation of some instructions.
+** Is undefined or ignored for others.
+
+128-bit block:
+* Consists of a pair of 64-bit blocks end-to-end.
+** 8CAt_uuvv_uuuu_vvvv_8CAt_xxyy_xxxx_yyyy
+* The first block has T.W set.
+** Second T.W: Whether the following block may be chained.
+* Requires proper 128-bit alignment.
+* First block will be slots 1 and 2, Second block will be slots 3 and 4.
+
 
 Registers:
-* Uses 32 registers each of which is 64 bits.
+* Register space will be the same as BJX1-64A.
+* Uses 32 GPRs each of which is 64 bits.
 ** R15 will be a Stack Pointer.
-*** For many operations, R15 will be Read Only.
-** Operations with only a 4 bit register field may only access R0..R15.
+*** For slots other than Slot1, R15 will be Read Only.
 
 * SRn: Status Registers
-** SR0: MACH (Unused)
-** SR1: MACL (Unused)
+** SR0: MACH
+** SR1: MACL
 ** SR2: PR, Program Link Register
 * CRn: Control Registers
 ** CR0: SR, Status Flags Register
 ** CR1: GBR, Global Base Register (?)
 ** CR2: VBR, Vector Base Register
-
-General:
-* Layout (Word64):
-** Bits  19:  0: Op1
-** Bits  39: 20: Op2
-** Bits  59: 40: Op3
-** Bits  63: 60: Tag
-* Layout (Word128):
-** Bits  19:  0: Op1
-** Bits  39: 20: Op2
-** Bits  59: 40: Op3
-** Bits  63: 60: Tag0
-** Bits  83: 64: Op4
-** Bits 103: 84: Op5
-** Bits 123:104: Op6
-** Bits 127:123: Tag1
-* Tag: Tag=WABC: Wide, A/B/C
-** W: Indicates whether the following block may run in parallel.
-*** Tag0.W: Whether to treat block as 2x3 or 1x6 ops.
-*** Tag1.W: Whether the following block may be chained (if Tag0.W=1)
-**** Both blocks must be full width.
-*** Whether the target is 3 wide, 6 wide, or wider, will be variable.
-*** Generated code should not rely on a specific width.
-** A/B/C are currently reserved and set to 0.
-
-* If Tag0.W is Clear:
-** First cycle, Op1/2/3 are executed in Slots 1/2/3.
-** Next cycle, Op4/5/6 are executed in Slots 1/2/3.
-* If Tag0.W is Set:
-** First cycle, Op1/2/3/4/5/6 are executed in Slots 1/2/3/4/5/6.
-** Next cycle, the next word is executed.
 
 
 * Some instructions will be specific to specific slots.
@@ -68,16 +65,9 @@ General:
 * Branches may have a Delay Slot.
 ** In delay-slot forms, the following instruction block will be executed.
 ** In non-delay-slot forms, the pipeline will be flushed.
-** Branches will be in terms of 128 bit blocks.
-*** Branches will be relative to the block following the delay slot.
-* PC will generally have the low nibble as 0001.
-** Setting the LSB to 0 will be used for BJX1-64A interop.
-
-Change:
-* Branches will be in terms of 64-bit words.
-** Relative to block: "PC1=(PC+16)+(disp*8);".
-*** Direct branch distance will be +/- 8kB.
-** F.N: Setting this bit will clear the LSB.
+** F.N: Will select between Word and QWord.
+*** F.N=0: PC1=(PC+10)+(disp*2)
+*** F.N=1: PC1=((PC+16)&(~7))+(disp*8)
 
 Nibble:
 * d: Displacement
@@ -92,214 +82,28 @@ Nibble:
 *** 0zz1: MOVU.L, MULU.L
 *** 1zz0: MOV.Q, MUL.Q
 *** 1zz1: Resv
+** XE=1: Instruction specific.
+*** Unless otherwise specified, XE is Reserved and MBZ.
 * f: Extension 2
 ** f=NMII / NIII
-
-* m: Rm, or register in Rm position ( 7..4), typically Source.
-* n: Rn, or register in Rn position (11..8), typically Dest.
-* o: Ro, or register in Ro position ( 3..0), typically Index.
-
-* s: Rs, or register in Rs/Rm position ( 7..4), Source.
-* t: Rt, or register in Rt/Ro position ( 3..0), Source.
+** XE=1: f=IIII (Rn and Rm are R0..R15)
+* m: Rm, typically Source.
+* n: Rn, typically Dest.
+* o: Ro, typically Index.
+* s: Rs, Source A (LHS).
+* t: Rt, Source B (RHS).
 
 * z: Unknown / Reserved, Set to Zero
 
-Instructions:
-* e0nm0  -
-* e0nm1  -
-* e0nm2  STC		Cm, Rn
-** E.O:  CMOVT		Rm, Rn			//Conditional Move (True)
-* e0nm3  
-*  e0n08 BSRF		Rn				//BSR, PC+Rn
-*  e0n18 -
-*  e0n28 BRAF		Rn				//BRA, PC+Rn
-* e0nm4  MOV.B		Rm, @(Rn, R0)
-* e0nm5  MOV.W		Rm, @(Rn, R0)
-* e0nm6  MOV.L/Q	Rm, @(Rn, R0)
-* e0nm7  -
-* e0nm8  
-*  z0z08 CLRT
-*  z0z18 SETT
-*  z0z28 -
-*  z0z38 -
-*  z0z48 CLRS
-*  z0z58 CLRS
-*  z0z68 NOTT
-* e0nm9
-*  z0z09 NOP
-* e0nmA  STS		Sm, Rn
-** E.O:  CMOVF		Rm, Rn			//Conditional Move (False)
-* e0nmB  
-*  z0z0B RTS
-*  z0z1B SLEEP
-*  z0z2B RTE
-*  z0z3B BREAK
-*  z0z4B -
-*  z0z5B -
-*  z0z6B RTS/N
-*  z0m7B RTV/N
 
-* e0nmC  MOV.B	@(Rm, R0), Rn
-* e0nmD  MOV.W	@(Rm, R0), Rn
-* e0nmE  MOV.L/Q	@(Rm, R0), Rn
-* e0nmF  -
-
-* e1nmd  MOV.L/Q  Rm, @(Rn, disp5)
-
-* e2nm0  MOV.B Rm, @Rn			//Store Byte Rm to @Rn
-* e2nm1  MOV.W Rm, @Rn			//Store Word Rm to @Rn
-* e2nm2  MOV.L/Q Rm, @Rn		//Store DWord Rm to @Rn
-* e2nm3  -
-* e2nm4  MOV.B Rm, @-Rn		//Store Rm to Byte @Rn then Rn=Rn-1
-* e2nm5  MOV.W Rm, @-Rn		//Store Rm to Word @Rn then Rn=Rn-2
-* e2nm6  MOV.L/Q Rm, @-Rn		//Store Rm to DWord @Rn then Rn=Rn-4
-* e2nm7  -
-* e2nm8  TST Rm, Rn			//Test Rm&Rn, updating SR.T
-* e2nm9  AND Rm, Rn			//And Rm and Rn, Storing result in Rn
-* e2nmA  XOR Rm, Rn			//Xor Rm and Rn, Storing result in Rn
-* e2nmB  OR  Rm, Rn			//Or Rm and Rn, Storing result in Rn
-* e2nmC  -
-* e2nmD  -
-* e2nmE  MULL Rm, Rn			//Multiply, Keep Low Bits, Rn=Rm*Rn
-* e2nmF  MULH Rm, Rn			//Multiply, Keep High Bits
-** e.O: Sign/Unsigned
-** e.Q: DWord/QWord (Input side)
-
-* e3nm0  CMPEQ Rm, Rn			//Compare for Equality
-* e3nm1  -
-* e3nm2  CMPHS Rm, Rn			//Compare for unsigned Greater/Equal
-* e3nm3  CMPGE Rm, Rn			//Compare for signed Greater/Equal
-* e3nm4  -
-* e3nm5  -
-* e3nm6  CMPHI Rm, Rn			//Compare for unsigned Greater
-* e3nm7  CMPGT Rm, Rn			//Compare for signed Greater
-* e3nm8  SUB Rm, Rn				//Subtract
-* e3nm9  -
-* e3nmA  SUBC Rm, Rn			//Subtract, Carry -> T
-* e3nmB  SUBV Rm, Rn			//Subtract, Overflow -> T
-* e3nmC  ADD Rm, Rn				//Add
-* e3nmD  -
-* e3nmE  ADDC Rm, Rn			//Add with Carry, Carry -> T
-* e3nmF  ADDV Rm, Rn			//Add, Overflow -> T
-
-* e4nm0  -
-* e4nm1  -
-* e4nm2  STS Sm, @-Rn
-* e4nm3  STC Cm, @-Rn
-* e4nm4  -
-* e4nm5  -
-* e4nm6  LDS @Rn+, Sm
-* e4nm7  LDC @Rn+, Cm
-* e4nm8  -
-* e4nm9  -
-* e4nmA  LDS Rn, Sm
-* e4nmB  -
-* e4nmC  SHAD.L/Q Rm, Rn
-* e4nmD  SHLD.L/Q Rm, Rn
-* e4nmE  LDC Rn, Cm
-* e4nmF  -
-
-* e5nmd  MOV.L/Q @(Rm,disp5), Rn	//Load DWord From Rm+(4|8)*Disp
-
-* e6nm0  MOV.B @Rm, Rn				//B: Zero extend to QWord
-* e6nm1  MOV.W @Rm, Rn				//B: Zero extend to QWord
-* e6nm2  MOV.L/Q @Rm, Rn			//B: Extend to QWord
-* e6nm3  MOV Rm, Rn
-* e6nm4  MOV.B @Rm+, Rn
-* e6nm5  MOV.W @Rm+, Rn
-* e6nm6  MOV.L/Q @Rm+, Rn			//B: Extend to QWord
-* e6nm7  NOT Rm, Rn
-* e6nm8  SWAP.B Rm, Rn				//Swap Bytes
-* e6nm9  SWAP.W Rm, Rn				//Swap Words
-* e6nmA  NEGC Rm, Rn
-* e6nmB  NEG Rm, Rn
-* e6nmC  EXTU.B Rm, Rn
-* e6nmD  EXTU.W/L Rm, Rn
-* e6nmE  EXTS.B Rm, Rn
-* e6nmF  EXTS.W/L Rm, Rn
-
-* f7nii  ADD #imm11s, Rn			//Add 11-bit Immed
-
-* z80zz  -
-* f81dd  BRA/N disp11s
-* z82zz  -
-* f83dd  BSR/N disp11s
-* z84zz  -
-* f85dd  BRA disp11s
-* z86zz  -
-* f87dd  BSR disp11s
-* z88zz  -
-* f89dd  BT disp11s
-* z8Azz  -
-* f8Bdd  BF disp11s
-* z8Czz  -
-* f8Ddd  BTS disp11s
-* z8Ezz  -
-* f8Fdd  BFS disp11s
-
-* f9nii  LDSH10 #imm10, Rn			//Rn=(Rn<<10)|Imm10
-** 49nst  ADD Rs, Rt, Rn
-** 59nst  SUB Rs, Rt, Rn
-** 69nst  MUL Rs, Rt, Rn			//Slot 1
-** 79nst  AND Rs, Rt, Rn
-** C9nst  OR  Rs, Rt, Rn
-** D9nst  XOR Rs, Rt, Rn
-** E9nst  SHADQ Rs, Rt, Rn			//Slot1
-** F9nst  CSELT Rs, Rt, Rn			//Rn=SR.T?Rs:Rt
-
-* eAnmo  MOV.L/Q Rm, @(Rn,Ro)		//Store Rm to Rn+(4|8)*Ro
-
-* eBnmo  MOV.L/Q @(Rm,Ro), Rn		//Load From Rm+(4|8)*Ro
-
-* zCzzz
-
-* zDzzz
-
-* fEnii  MOV #imm11s, Rn		//Load 11-bit constant
-* zFzzz
-
-
-BJX1 Tweaks:
-* 8---
-**	CC0e-80zz  -
-**	CC0f-81dd ! BRA/N disp11s
-**	CC0f-83dd ! BSR/N disp11s
-**	CC0f-85dd ! BRA disp11s
-**	CC0f-87dd ! BSR disp11s
-**	CC0f-89dd ! BT disp11s
-**	CC0f-8Bdd ! BF disp11s
-**	CC0f-8Ddd ! BTS disp11s
-**	CC0f-8Fdd ! BFS disp11s
-***		Special Branches (BWJX).
-***		Optional: Setting F.N will allow branching into BWJX mode.
-***		"PC1=(((PC+6)+(disp*8))&(~7))|1;"
-
-
-== Possibility 2 ==
-
-Block Alignment:
-* Block encoding with 2 instructions will have 64 bit alignment.
-* Block encoding with 5 instructions will have 128 bit alignment.
-* Each instruction will be 24 bits.
-
-Layout:
-* Word64:
-** Bits  23:  0: Op1
-** Bits  47: 24: Op2
-** Bits  59: 48: Resv
-** Bits  63: 60: Tag0	//0x2
-* Word128:
-** Bits  23:  0: Op1
-** Bits  47: 24: Op2
-** Bits  59: 48: Op5L
-** Bits  63: 60: Tag0	//0xA
-** Bits  87: 64: Op3
-** Bits 111: 88: Op4
-** Bits 123:112: Op5H
-** Bits 127:124: Tag1
-
-Instruction Coding:
-* eiOxxx
+Major Instruction Forms:
+* eOOnOO
+* eOOnmO
+* fiOnmO
+* eoOnmO
+* fdOnmO
+* edOnmo
+* iiOnii
 
 Instructions:
 * ez0nm0  -
@@ -322,10 +126,10 @@ Instructions:
 
 ** zz0z28 -
 
-** e00n38 BSRF		Rn				//BSR, PC+Rn
-** e10n38 JSR		Rn				//BSR, Rn
-** e20n38 BRAF		Rn				//BRA, PC+Rn
-** e30n38 JMP		Rn				//BRA, Rn
+** e00n38 BSRF		Rn				//BSR, PC+Rn (Indirect Relative Call)
+** e10n38 JSR		Rn				//BSR, Rn (Indirect call to address)
+** e20n38 BRAF		Rn				//BRA, PC+Rn (Indirect Relative Branch)
+** e30n38 JMP		Rn				//BRA, Rn (Indirect branch to address)
 
 ** zz0z48 -
 
@@ -370,6 +174,7 @@ Instructions:
 ** e50nmA LDC		Rn, Cm
 ** e60nmA LDS		@Rn+, Sm
 ** e70nmA LDC		@Rn+, Cm
+** e80nmA ? MOV		Rm, Rn
 * ez0nmB  -
 * eo0nmC  MOV.B		@(Rm, Ro), Rn
 * eo0nmD  MOV.W		@(Rm, Ro), Rn
@@ -469,7 +274,7 @@ Instructions:
 ** e36nmF MOV		Rm, Rn
 ** e46nmF MOV.B		@Rm+, Rn
 ** e56nmF MOV.W		@Rm+, Rn
-** e66nmF MOV.L/Q	@Rm+, Rn			//B: Extend to QWord
+** e66nmF MOV.L/Q	@Rm+, Rn
 ** e76nmF NOT		Rm, Rn
 ** e86nmF SWAP.B	Rm, Rn				//Swap Bytes
 ** e96nmF SWAP.W	Rm, Rn				//Swap Words
@@ -480,7 +285,9 @@ Instructions:
 ** eE6nmF EXTS.B	Rm, Rn
 ** eF6nmF EXTS.W/L	Rm, Rn
 
-* fi7nii  ADD #imm15s, Rn			//Add 15-bit Immed
+* ii7nii  ADD #imm16s, Rn			//Add 16-bit Immed
+** XE=0: Rn=R16..R31
+** XE=1: Rn=R0..R15
 
 * zz80zz  -
 * zz81zz  -
@@ -499,7 +306,9 @@ Instructions:
 * zz8Ezz  -
 * fd8Fdd  BFS disp15s
 
-* fi9nii  LDSH14 #imm14, Rn			//Rn=(Rn<<14)|Imm14
+* ii9nii  LDSH16 #imm16, Rn			//Rn=(Rn<<16)+Imm16
+** XE=0: Rn=R16..R31
+** XE=1: Rn=R0..R15
 
 * eoAnm0  ADD		Rm, Ro, Rn		//Add, Rn=Rm+Ro
 * eoAnm1  SUB		Rm, Ro, Rn		//Subtract, Rn=Rm-Ro
@@ -518,25 +327,75 @@ Instructions:
 * eoAnmE  -
 * eoAnmF  -
 
-* ezBnmo  -
+* iiBiii  MOV		#imm20s, R0		//(XE=1)
 
 * zzCzzz  -
-* fdC0md ? MOV.B	Rm, @(GBR, disp10s)	//
-* fdC1md ? MOV.W	Rm, @(GBR, disp10s)	//
-* fdC2md ? MOV.L	Rm, @(GBR, disp10s)	//
-* fdC3md ? MOV.Q	Rm, @(GBR, disp10s)	//
-* fdC4nd ? MOV.B	@(GBR, disp10s), Rn		//
-* fdC5nd ? MOV.W	@(GBR, disp10s), Rn	//
-* fdC6nd ? MOV.L	@(GBR, disp10s), Rn		//
-* fdC5nd ? MOV.Q	@(GBR, disp10s), Rn	//
+* fdC0md ? MOV.B	Rm, @(GBR, disp10s)		//(XE=0)
+* fdC1md ? MOV.W	Rm, @(GBR, disp10s)		//(XE=0)
+* fdC2md ? MOV.L	Rm, @(GBR, disp10s)		//(XE=0)
+* fdC3md ? MOV.Q	Rm, @(GBR, disp10s)		//(XE=0)
+* fdC4nd ? MOV.B	@(GBR, disp10s), Rn		//(XE=0)
+* fdC5nd ? MOV.W	@(GBR, disp10s), Rn		//(XE=0)
+* fdC6nd ? MOV.L	@(GBR, disp10s), Rn		//(XE=0)
+* fdC5nd ? MOV.Q	@(GBR, disp10s), Rn		//(XE=0)
 ** F.N: 0=GBR, 1=SP
 
-* fiC8ni ? TST		#imm10s, Rn
-* fiC9ni ? AND		#imm10s, Rn
-* fiCAni ? XOR		#imm10s, Rn
-* fiCBni ? OR		#imm10s, Rn
+* iiDiii  -
 
-* iiDiii  MOV #imm20s, R0
+* iiEnii MOV		#imm16s, Rn		//Load 16-bit constant
+** XE=0: Rn=R16..R31
+** XE=1: Rn=R0..R15
 
-* fiEnii  MOV #imm15s, Rn		//Load 15-bit constant
 * zzFzzz
+
+* eoFnm0  FADD		FRm, FRo, FRn
+* eoFnm1  FSUB		FRm, FRo, FRn
+* eoFnm2  FMUL		FRm, FRo, FRn
+* eoFnm3  FDIV		FRm, FRo, FRn
+* eoFnm4  -
+* eoFnm5  -
+* eoFnm6  FMOV		@(Rm, Ro), FRn
+* eoFnm7  FMOV		FRm, @(Rn, Ro)
+* edFnm8  FMOV		@(Rm, disp5), FRn
+* eoFnm9  -
+* edFnmA  FMOV		FRm, @(Rn, disp5)
+* eoFnmB  -
+* eoFnmC
+*  e0FnmC -
+*  e1FnmC -
+*  e2FnmC -
+*  e3FnmC -
+*  e4FnmC FCMPEQ	FRm, FRn
+*  e5FnmC FCMPGT	FRm, FRn
+*  e6FnmC FMOV		Rm, FRn
+*  e7FnmC FMOV		FRm, Rn
+*  e8FnmC -
+*  e9FnmC FMOV		@Rm+, FRn
+*  eAFnmC -
+*  eBFnmC FMOV		FRm, @Rn-
+*  eCFnmC FMOV		FRm, FRn
+*  eDFnmC -
+*  eEFnmC -
+*  eFFnmC -
+
+* eoFnmD
+*  e0Fn0D FSTS		FRn
+*  e1Fm0D FLDS		FRm
+*  e2Fn0D FLOAT		FRn
+*  e3Fm0D FTRC		FRm
+*  e4Fn0D FNEG		FRn
+*  e5Fn0D FABS		FRn
+*  e6Fn0D FSQRT		FRn
+*  e7Fi0D -
+*  e8Fn0D FLDI0		FRn		//Load 0.0
+*  e9Fn0D FLDI1		FRn		//Load 1.0
+*  eAFn0D FCNVSD	FRn
+*  eBFn0D FCNVDS	FRm
+*  eCFi0D -
+*  iDFi0D PSETMD	#imm8
+*  eEFi0D -
+*  eFFi0D -
+* eoFnmE
+* eoFnmF
+
+
