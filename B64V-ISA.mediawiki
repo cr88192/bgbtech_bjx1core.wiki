@@ -1,0 +1,294 @@
+Idea:
+* Beta64Ve?
+* 64-bit SH-like ISA
+** Will not be binary compatible with SH or BJX1.
+* Low LUT cost.
+** Mostly intended for an IO / DMA Module
+
+
+Execution Model:
+* Fixed width 16-bit instructions.
+* No MMU
+* No FPU
+
+Compared with SH
+* Use of MACH and MACL is gone.
+* Drops 12-bit branches.
+** Will be replaced with combiner ops.
+* No more delay slot.
+
+
+Registers:
+* R0 .. R15, GPRs are 64 bit.
+** R0 will be a Stomp Register
+** R15 will be a Stack Pointer
+* CR0 .. CR7
+* SR0 .. SR7
+
+Status Register (SRn)
+* SR0, / MACH
+* SR1, / MACL
+* SR2, PR
+* SR3, SGR
+* SR4, -
+* SR5, -
+* SR6, -
+* SR7, -
+
+Control Registrer (CRn)
+* CR0, SR
+* CR1, GBR
+* CR2, VBR
+* CR3, SSR
+* CR4, SPC
+* CR5, -
+* CR6, -
+* CR7, PC
+
+Interrupt:
+* SR, SP, and PC saved to SSR, SGR, and SPC.
+* ? Swap R0..R7 with R0B .. R7B.
+* Branch to VBR+0x100
+
+
+C ABI
+* Arguments: R4..R7
+** Structures: Pass by Register or Reference (Size > 8B)
+** Stack frame will provide a 4-element spill space before the arguments.
+* Callee Save: R8..R14
+* Return Value: R1
+* Struct Return: R2 (Size > 8B)
+* Global Base: R3
+** Possibly use GBR for Globals.
+
+
+Instructions
+* 0---
+**	0zz0 -
+**	0zz1 -
+**	0nm2 STC	CRm, Rn			//Copy CRm to Rn
+**	0nm3 MOV	Rm, Rn			//MOV Registers
+**	0nm4 MOV.B	Rm, @(Rn, R0)	//Move Byte Rm to R0+Rn
+**	0nm5 MOV.W	Rm, @(Rn, R0)	//Move Word Rm to R0+Rn
+**	0nm6 MOV.L	Rm, @(Rn, R0)	//Move DWord Rm to R0+Rn
+**	0nm7 MOV.Q	Rm, @(Rn, R0)	//Move QWord Rm to R0+Rn
+**	0zz8						//Operations without arguments
+***	 0008 CLRT					//Clear SR.T
+***	 0018 SETT					//Set SR.T
+***	 0028 / CLRMAC				//Clear MACH and MACL
+***	 0038 / LDTLB				//LDTLB
+***	 0048 CLRS					//Clear SR.S
+***	 0058 SETS					//Set SR.S
+***	 0068 NOTT
+***  0z78 -
+***  0088 RTS					//Return from Function
+***  0098 SLEEP					//Sleep until interrupt
+***  00A8 RTE					//Return From Exception
+***  00B8 BRK					//Breakpoint Exception
+***  00C8 -
+***  00D8 -
+***  00E8 RTS/N
+***  0zF8 -
+****  00F8 BRA0					//Branch to PC+4+R0*2
+****  01F8 BSR0					//Call to PC+4+R0*2
+****  02F8 BRT0					//Branch if True to PC+4+R0*2
+****  03F8 BRF0					//Branch if False to PC+4+R0*2
+****  04F8 DIV1					//DIV1 R5, R4
+****  05F8 DIV0S				//DIV0S R5, R4
+**	0--9
+***  0i09 NOP						//NOP
+***  0019 DIV0U						//Unsigned Divide
+***  0n29 MOVT		Rn				//Copy T bit to Rn
+***  0n39 MOVRT		Rn
+***  0m49 BSRF		Rm				//Branch to Subroutine (PC+4+Rm)
+***  0m59 JSR		Rm				//Branch to Subroutine (Rm)
+***  0m69 BRAF		Rm				//Branch to Label (PC+4+Rm)
+***  0m79 JMP		Rm				//Branch to Label (Rm)
+***  0m89 -
+***  0m99 -
+***  0mA9 -
+***  0mB9 -
+***  0nC9 -
+***  0mD9 PREF		@Rn				//Prefetch memory for address
+***  0nE9 ICBI		@Rn				//Invalidates I-Cache at Address
+***  0mF9 RTV/N		Rm
+**	0nmA STS		SRm, Rn			//Copy SRm to Rn
+**	0zzB -
+**	0nmC MOV.B		@(Rm, R0), Rn	//Load Byte From R0+Rm into Rn
+**	0nmD MOV.W		@(Rm, R0), Rn	//Load Word From R0+Rm into Rn
+**	0nmE MOV.L		@(Rm, R0), Rn	//Load DWord From R0+Rm into Rn
+**	0nmF MOV.Q		@(Rm, R0), Rn	//Load QWord From R0+Rm into Rn
+
+* 1nmd MOV.L		Rm, @(Rn,disp)	//Store DWord Rm to Rn+4*Disp
+
+* 2---
+**	2nm0 MOV.B		Rm, @Rn		//Store Byte Rm to @Rn
+**	2nm1 MOV.W		Rm, @Rn		//Store Word/Quad Rm to @Rn
+**	2nm2 MOV.L		Rm, @Rn		//Store Rm to @Rn
+**	2nm3 MOV.Q		Rm, @Rn		//Store Word/Quad Rm to @Rn
+**	2nm4 MOV.B		Rm, @-Rn	//Store Rm to Byte @Rn then Rn=Rn-1
+**	2nm5 MOV.W		Rm, @-Rn	//Store Rm to Word/Quad @Rn then Rn=Rn-2|8
+**	2nm6 MOV.L		Rm, @-Rn	//Store Rm to DWord @Rn then Rn=Rn-4
+**	2nm7 MOV.Q		Rm, @-Rn	//Store Rm to Word/Quad @Rn then Rn=Rn-2|8
+**	2nm8 TSTQ		Rm, Rn		//Test Rm&Rn, updating SR.T
+**	2nm9 AND		Rm, Rn		//And Rm and Rn, Storing result in Rn
+**	2nmA XOR		Rm, Rn		//Xor Rm and Rn, Storing result in Rn
+**	2nmB OR			Rm, Rn		//Or Rm and Rn, Storing result in Rn
+**  2nmC TST		Rm, Rn		//Test Rm&Rn, updating SR.T
+**	2nmD MUL.L		Rm, Rn		//Rn=(u32)(Rm*Rn)
+**	2nmE MULL.Q		Rm, Rn		//Rn=(Rn*Rm)
+**	2nmF MULH.Q		Rm, Rn		//Rn=(Rn*Rm)>>64
+
+* 3---
+**	3nm0 CMPQ/EQ	Rm, Rn		//Compare for Equality
+**  3nm1 CMP/EQ		Rm, Rn		//Compare for Equality
+**	3nm2 CMP/HI		Rm, Rn		//Compare for Unsigned Greater
+**	3nm3 CMP/GT		Rm, Rn		//Compare for Signed Greater
+**	3nm4 EXTU.L		Rm, Rn		//Zero Extend DWord to QWord
+**	3nm5 EXTS.L		Rm, Rn		//Sign Extend DWord to QWord
+**	3nm6 CMPQ/HI	Rm, Rn		//Compare for unsigned Greater
+**	3nm7 CMPQ/GT	Rm, Rn		//Compare for signed Greater
+**	3nm8 SUB		Rm, Rn		//Subtract
+**  3zz9 -
+**	3nmA SUBC		Rm, Rn		//Subtract, Carry -> T
+**	3nmB -
+**	3nmC ADD		Rm, Rn		//Add
+**	3nmD NOT		Rm, Rn		//Bitwise Not
+**	3nmE ADDC		Rm, Rn		//Add with Carry, Carry -> T
+**	3nmF -
+
+* 4---
+**	4zz0
+**	4zz1
+***  4n01 SHLR		Rn
+***  4n11 CMPPZ		Rn
+***  4n21 SHAR		Rn
+***  4n31 -
+***  4n41 SHLL		Rn
+***  4n51 DT		Rn
+***  4n61 SHAL		Rn
+***  4m71 -
+***  4n81 -
+***  4n91 -
+***  4mA1 MOV.L		Rm, @(GBR, R0)
+***  4nB1 MOV.Q		Rm, @(GBR, R0)
+***  4mC1 MOV.B		Rm, @(PC, R0)
+***  4mD1 MOV.W		Rm, @(PC, R0)
+***  4mE1 MOV.L		Rm, @(PC, R0)
+***  4nF1 MOV.Q		Rm, @(PC, R0)
+**	4nm2  STS.Q		SRm, @-Rn
+**	4nm3  STC.Q		CRm, @-Rn
+**	4zz4  -
+**	4--5
+***  4n05 ROTR		Rn			//Rotate Right
+***  4n15 CMPPL		Rn			//Compare Rn>0
+***  4n25 ROTCR		Rn
+***  4n35 -
+***  4n45 ROTL		Rn
+***  4n55 ROT32		Rn			//Rn<->RHn
+***  4n65 ROTCL		Rn
+***  4n75 -
+***  4n85 LEA.B		@(PC, R0), Rn
+***  4n95 -
+***	 4nA5 MOV.L		@(GBR, R0), Rn
+***  4nB5 MOV.Q		@(GBR, R0), Rn
+***	 4nC5 MOV.B		@(PC, R0), Rn
+***  4nD5 MOV.W		@(PC, R0), Rn
+***	 4nE5 MOV.L		@(PC, R0), Rn
+***  4nF5 MOV.Q		@(PC, R0), Rn
+**	4mo6  LDS.Q		@Rm+, SRo
+**	4mo7  LDC.Q		@Rm+, CRo
+**	4zz8
+***  4n08 -
+***  4n18 -
+***  4n28 -
+***  4n38 -
+***  4n48 -
+***  4n58 -
+***  4n68 -
+***  4n78 -
+***  4n88 SHAR1		Rn
+***  4n98 SHAR2		Rn
+***  4nA8 SHAR3		Rn
+***  4nB8 SHAR4		Rn
+***  4nC8 SHAR8		Rn
+***  4nD8 SHAR16	Rn
+***  4nE8 SHAR24	Rn
+***  4nF8 SHAR32	Rn
+**	4zz9
+***  4n09 SHLL1		Rn
+***  4n19 SHLL2		Rn
+***  4n29 SHLL3		Rn
+***  4n39 SHLL4		Rn
+***  4n49 SHLL8		Rn
+***  4n59 SHLL16	Rn
+***  4n69 SHLL16	Rn
+***  4n79 SHLL32	Rn
+***  4n89 SHLR1		Rn
+***  4n99 SHLR2		Rn
+***  4nA9 SHLR3		Rn
+***  4nB9 SHLR4		Rn
+***  4nC9 SHLR8		Rn
+***  4nD9 SHLR16	Rn
+***  4nE9 SHLR24	Rn
+***  4nF9 SHLR32	Rn
+**	4moA LDS		Rm, SRo
+**	4moB LDC		Rm, CRo
+**	4nmC SHAD		Rm, Rn		//Arithmetic Shift
+**	4nmD SHLD		Rm, Rn		//Logical Shift
+**	4nmE -
+**	4nmF -
+
+* 5nmd MOV.L		@(Rm, disp), Rn
+
+* 6---
+**	6nm0 MOV.B		@Rm, Rn		//Load Byte
+**	6nm1 MOV.W		@Rm, Rn		//Load Word or Quad
+**	6nm2 MOV.L		@Rm, Rn		//Load DWord
+**	6nm3 MOV.Q		@Rm, Rn		//Load Word or Quad
+**	6nm4 MOV.B		@Rm+, Rn	//Load Byte with post-increment
+**	6nm5 MOV.W		@Rm+, Rn	//Load Word or Quad with post-increment
+**	6nm6 MOV.L		@Rm+, Rn	//Loag DWord with post increment
+**	6nm7 MOV.Q		@Rm+, Rn	//Load Word or Quad with post-increment
+**	6nm8 SWAP.B		Rm, Rn		//Swap Low/High bits per Byte
+**	6nm9 SWAP.W		Rm, Rn		//Swap Low/High bits per Word
+**	6nmA NEGC		Rm, Rn		//Negate with carry
+**	6nmB NEG		Rm, Rn		//Negate
+**	6nmC EXTU.B		Rm, Rn		//Zero Extend Byte
+**	6nmD EXTU.W		Rm, Rn		//Zero Extend Word
+**	6nmE EXTS.B		Rm, Rn		//Sign Extend Byte
+**	6nmF EXTS.W		Rm, Rn		//Sign Extend Word
+
+* 7nii ADD./Q		#imm8s, Rn	//Add immediate to register
+
+* 8---
+**	80md -
+**	81nd -
+**	82dd BRA		disp8
+**	83dd BSR		disp8
+**	84zz -
+**	85zz -
+**	86jj TRAPA		#imm
+**	87dd MOVA		@(PC, disp8), R0	//Load Address, DWORD aligned.
+**	88ii CMP/EQ		#imm, R0
+**	89dd BT			disp8
+**	8Aii (Reserved)
+**	8Bdd BF			disp8
+**  8Cii LDSH8		#imm8, R0			//R0=(R0<<8)|Imm8
+**	8Ddd -
+**	8Eii (Reserved)
+**	8Fdd -
+
+* 9ndd  MOV.W		@(PC, disp8), Rn	//Load Word PC-Rel
+
+* Anmd  MOV.Q		Rm, @(Rn, disp4)	//Store QWord
+
+* Bnmd  MOV.Q		@(Rm, disp4), Rn	//Load QWord
+
+* Ciii  MOV			#imm12s, R0			//R0=Imm12s
+
+* Dndd  MOV.L		@(PC, disp8), Rn	//Load DWord PC-Rel
+
+* Enii  MOV			#imm8s, Rn			//Load immediate into register.
+
+* Fzzz  -
