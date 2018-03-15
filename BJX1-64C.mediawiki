@@ -67,6 +67,13 @@ C ABI
 
 === Base 16-bit ISA ===
 
+Nibble:
+* d: Displacement
+* m: Rm, typically Source.
+* n: Rn, typically Dest.
+* o: Ro, typically Index.
+* z: Unknown / Reserved, Set to Zero
+
 Instructions
 * 0---
 **	0zz0 -
