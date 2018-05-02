@@ -1,0 +1,271 @@
+Simple Register ISA
+* ( Preliminary Idea Spec Only )
+
+Goals:
+* Simple Register ISA
+* Concievably useful for microcontroller tasks.
+* Take inspiration from SH and MSP430.
+
+Basic Design:
+* Fixed width 16-bit instructions.
+* 16 General Purpose Registers.
+** R0..R15, 32 or 64-bit
+* 16 Special Registers.
+** C0..C15, But given other names.
+* 16 Special Immediates
+** I0..I15, Each is a special constant.
+** 0, 12, 1, -1, 2, -2, 4, -4, 8, -8, 16, -16, 3, 5, 6, 7
+* Will be Little-Endian.
+
+Register Aliases:
+* R15: SP
+** R15 will exist in GPR space but will be an SPR in the arch.
+* C0: PC (Program Counter)
+* C1: LR (Link Register)
+** BSR will save PC to LR.
+** RET will copy LR to PC.
+*** For non-leaf functions, LR is saved manually.
+* C2: SR (Status Register)
+** Uses a T bit, which is a True/False Status.
+** The T bit also serves as a Carry Bit.
+* C3: DR (Displacement Register)
+* C4: VBR (Interrupt Vector Base Register)
+* C5: -
+* C6: GBR (Global Base Register)
+* C7: TBR (Thread Base Register)
+
+Arch Notes:
+* No Delay-Slot
+** Not really worth the hassle.
+* Does not use PC relative constant loads.
+** Generally painful and problematic for code generation.
+** Overall, don't save much space over LDSH or similar.
+* Neither SR.T nor DR will be preserved across branches.
+** Following any branch, their contents are undefined.
+* DR will depend on the context in which it is used.
+** Used for constructing immediates and displacements.
+** Branches: Will be scaled by 2.
+** MOV.x: Will be scaled by the size of the base type.
+** Will be used for constructing psuedo-ops.
+*** May be thrashed without warning.
+** When DR is used as part of a pseudo-op sequence:
+*** Its contents are undefined following the sequence.
+* When Read, PC will point to the following instruction.
+** PC will always be 16-bit aligned.
+* GBR may be used to hold a DATA/BSS pointer by the program.
+** Will be Preserve
+* TBR will be used for OS Thread/Process State
+** Intended to facilitate thread-local storage and for use by OS.
+* In 64-bit mode, most operators will operate on 64 bits.
+** Conventionally, 32-bit values will be sign or zero extended.
+
+SR Bits:
+* 0: T, Used as a True/False status, or Carry for ADC/SBB.
+* 1: S, Special Status Flag.
+* 3/2: Interrupt Priority Level
+** 00: Interrupts Disabled.
+** 01: High Priority Only (System/Fault).
+** 10: Medium Priority Only (Timers, ...).
+** 11: All Interrupts Enabled.
+
+Mnonics:
+* MOV.B, Load/Store Byte
+* MOV.W, Load/Store Word
+* MOV.D, Load/Store DWord
+* MOV.Q, Load/Store QWord
+** MOV.Q will only exist for 64-bit ISA variants.
+
+Instruction Space
+* 00nm MOV.B	Rm, (Rn)
+* 01nm MOV.W	Rm, (Rn)
+* 02nm MOV.D	Rm, (Rn)
+* 03nm MOV.Q	Rm, (Rn)			//Only exists if 64-bit
+* 04nm MOV.B	Rm, (Rn, DR)		//Use DR as Scaled Index
+* 05nm MOV.W	Rm, (Rn, DR)
+* 06nm MOV.D	Rm, (Rn, DR)
+* 07nm MOV.Q	Rm, (Rn, DR)		//Only exists if 64-bit
+* 08nm MOV.B	(Rm), Rn
+* 09nm MOV.W	(Rm), Rn
+* 0Anm MOV.D	(Rm), Rn
+* 0Bnm MOV.Q	(Rm), Rn			//Only exists if 64-bit
+* 0Cnm MOV.B	(Rm, DR), Rn		//Use DR as Scaled Index
+* 0Dnm MOV.W	(Rm, DR), Rn
+* 0Enm MOV.D	(Rm, DR), Rn
+* 0Fnm MOV.Q	(Rm, DR), Rn		//Only exists if 64-bit
+
+* 10nm ADD		Rm, Rn				//Rn=Rn+Rm
+* 11nm SUB		Rm, Rn				//Rn=Rn-Rm
+* 12nm ADC		Rm, Rn				//Add with Carry, Rn=Rn+Rm+SR.T
+* 13nm SBB		Rm, Rn				//Subtract with Borrow, Rn=Rn+(~Rm)+(!SR.T)
+* 14nm TST		Rm, Rn				//SR.T=!(Rm&Rn)
+* 15nm AND		Rm, Rn
+* 16nm OR		Rm, Rn
+* 17nm XOR		Rm, Rn
+* 18nm MOV		Rm, Rn				//Rn=Rm
+* 19nm MOV		Im, Rn				//Rn=Im
+* 1Anm MOV		Rm, Cn				//Cn=Rm
+* 1Bnm MOV		Cm, Rn				//Rn=Cm
+* 1Cnm CMPEQ	Rm, Rn				//Rn==Rm
+* 1Dnm CMPHI	Rm, Rn				//Unsigned Rn>Rm
+* 1Enm CMPGT	Rm, Rn				//Signed Rn>Rm
+* 1Fnm ADD		Im, Rn				//Rn=Rn+Im
+
+* 20dd BRA		(PC, disp8s)		//Branch, PC=PC+(disp8s*2)
+* 21dd BSR		(PC, disp8s)		//Branch Subroutine
+* 22dd BT		(PC, disp8s)		//Branch True
+* 23dd BF		(PC, disp8s)		//Branch False
+* 24jj LDIZ		#imm8u, DR			//DR=Imm8 (Zero Extend)
+* 25jj LDIN		#imm8u, DR			//DR=Imm8 (One Extend)
+* 26jj LDISH	#imm8u, DR			//DR=(DR<<8)|Imm8u
+* 27dd LEA.D	(SP, disp8s), SP	//Adjust SP, SP=SP+(Imm*4)
+* 28nd MOV.D	Rn, (SP, disp4u)	//Stack-Relative Store
+* 29nd MOV.Q	Rn, (SP, disp4u)	//Stack-Relative Store
+* 2And MOV.D	(SP, disp4u), Rn	//Stack-Relative Load
+* 2Bnd MOV.Q	(SP, disp4u), Rn	//Stack-Relative Load
+* 2Czz -
+* 2Dzz -
+* 2Ezz -
+* 2Fzz -
+
+* 3000 NOP						//Do Nothing
+* 3010 RET						//PC=LR
+* 3020 SLEEP					//Sleep
+* 3030 BREAK					//Breakpoint
+* 3040 CLRT						//Clear SR.T
+* 3050 SETT						//Set SR.T
+* 3060 CLRS						//Clear SR.S
+* 3070 SETS						//Set SR.S
+* 3080 NOTT						//SR.T=!SR.T
+* 3090 NOTS						//SR.S=!SR.S
+* 30A0 LDISH16 #0x0000, DR		//DR=(DR<<16)|0x0000
+* 30B0 LDISH16 #0xFFFF, DR		//DR=(DR<<16)|0xFFFF
+
+* 30z1 -
+
+* 3002 BRA		(PC, DR)		//Branch to PC+(DR*2)
+* 3012 BSR		(PC, DR)		//Branch Subroutine to PC+(DR*2)
+* 3022 BT		(PC, DR)		//Branch True to PC+(DR*2)
+* 3032 BF		(PC, DR)		//Branch False to PC+(DR*2)
+
+* 3072 LEA.D	(SP, DR), SP	//Adjust SP by DR, SP=SP+(DR*4)
+
+* 30z3 -
+
+* 30n4 MOV.B	Rn, (PC, DR)
+* 30n5 MOV.W	Rn, (PC, DR)
+* 30n6 MOV.D	Rn, (PC, DR)
+* 30n7 MOV.Q	Rn, (PC, DR)
+* 30n8 PUSH		Rn
+* 30n9 POP		Rn
+* 30nA PUSH		Cn
+* 30nB POP		Cn
+* 30nC MOV.B	(PC, DR), Rn
+* 30nD MOV.W	(PC, DR), Rn
+* 30nE MOV.D	(PC, DR), Rn
+* 30nF MOV.Q	(PC, DR), Rn
+
+* 31n0 ADD		DR, Rn		//Rn=Rn+DR
+* 31n1 SUB		DR, Rn
+* 31n2 ADC		DR, Rn
+* 31n3 SBB		DR, Rn
+* 31n4 TST		DR, Rn
+* 31n5 AND		DR, Rn
+* 31n6 OR		DR, Rn
+* 31n7 XOR		DR, Rn
+* 31n8 CMPPL	Rn			//SR.T=(Rn>0)
+* 31n9 CMPPZ	Rn			//SR.T=(Rn>=0)
+* 31nA LEA.W	(PC, DR), Rn
+* 31nB LEA.D	(PC, DR), Rn
+* 31nC CMPEQ	DR, Rn		//Rn==Rm
+* 31nD CMPHI	DR, Rn		//Unsigned Rn>Rm
+* 31nE CMPGT	DR, Rn		//Signed Rn>Rm
+* 31nF LEA.B	(PC, DR), Rn
+
+* 32n0 BRA		Rn
+* 32n1 BSR		Rn
+* 32n2 BT		Rn
+* 32n3 BF		Rn
+* 32n4 EXTU.B	Rn
+* 32n5 EXTU.W	Rn
+* 32n6 EXTS.B	Rn
+* 32n7 EXTS.W	Rn
+* 32n8 MOV.D	Rn, (TBR, DR)
+* 32n9 MOV.Q	Rn, (TBR, DR)
+* 32nA MOV.D	(TBR, DR), Rn
+* 32nB MOV.Q	(TBR, DR), Rn
+* 32nC LEA.B	(GBR, DR), Rn
+* 32nD LEA.W	(GBR, DR), Rn
+* 32nE LEA.D	(GBR, DR), Rn
+* 32nF LEA.Q	(GBR, DR), Rn
+
+* 33nm MUL		Rn, Rm		//DR=Rm*Rn
+
+* 34n0 SHLL		#1, Rn		//Rn=Rn<<1
+* 34n1 SHLL		#2, Rn		//Rn=Rn<<2
+* 34n2 SHLL		#4, Rn
+* 34n3 SHLL		#8, Rn
+* 34n4 SHLR		#1, Rn		//Rn=Rn>>1, Logical
+* 34n5 SHLR		#2, Rn		//Rn=Rn>>2, Logical
+* 34n6 SHLR		#4, Rn
+* 34n7 SHLR		#8, Rn
+* 34n8 SHAR		#1, Rn		//Rn=Rn>>1, Arithmetic
+* 34n9 SHAR		#2, Rn		//Rn=Rn>>2, Arithmetic
+* 34nA SHAR		#4, Rn
+* 34nB SHAR		#8, Rn
+* 34nC SHLL		#16, Rn		//Rn=Rn<<16
+* 34nD SHLR		#16, Rn		//Rn=Rn>>16, Logical
+* 34nE SHAR		#16, Rn		//Rn=Rn>>16, Arithmetic
+* 34nF -
+
+* 35n0 MOV.B	Rn, (DR)		//DR used as an absolute address
+* 35n1 MOV.W	Rn, (DR)
+* 35n2 MOV.D	Rn, (DR)
+* 35n3 MOV.Q	Rn, (DR)
+* 35n4 MOV.B	Rn, (GBR, DR)
+* 35n5 MOV.W	Rn, (GBR, DR)
+* 35n6 MOV.D	Rn, (GBR, DR)
+* 35n7 MOV.Q	Rn, (GBR, DR)
+* 35n8 MOV.B	(DR), Rn		//DR used as an absolute address
+* 35n9 MOV.W	(DR), Rn
+* 35nA MOV.D	(DR), Rn
+* 35nB MOV.Q	(DR), Rn
+* 35nC MOV.B	(GBR, DR), Rn
+* 35nD MOV.W	(GBR, DR), Rn
+* 35nE MOV.D	(GBR, DR), Rn
+* 35nF MOV.Q	(GBR, DR), Rn
+
+* 36n0 SHLL		#32, Rn		//Rn=Rn<<32
+* 36n1 SHLR		#32, Rn		//Rn=Rn>>32, Logical
+* 36n2 SHAR		#32, Rn		//Rn=Rn>>32, Arithmetic
+* 36n3 -
+* 36n4 EXTU.D	Rn			//Zero Extend D->Q
+* 36n5 EXTS.D	Rn			//Sign Extend D->Q
+
+* 4zzz (Reserved)
+* 5zzz (Reserved)
+* 6zzz (Reserved)
+* 7zzz (Reserved)
+* 8zzz (Reserved)
+* 9zzz (Reserved)
+* Azzz (Reserved)
+* Bzzz (Reserved)
+
+* Cnii ADD #imm8s, Rn    //Rn=Rn+Imm8
+* Dnjj LDISH #imm8u, Rn  //Rn=(Rn<<8)|Imm8
+* Enii MOV #imm8s, Rn    //Rn=Imm8
+
+* Fxxx_xxxx (Reserved for 32-bit expansion)
+
+
+Pseudo-Ops:
+* MOV.x @(Rm, disp9s), Rn
+** LDIx #disp, DR
+** MOV.x @(Rm, DR), Rn
+* MOV.x Rm, @(Rn, disp9s)
+** LDIx #disp, DR
+** MOV.x Rm, @(Rn, DR)
+* MOV.x Rm, @(Rn, disp17s)
+** LDIx #disp, DR
+** LDISH #disp, DR
+** MOV.x Rm, @(Rn, DR)
+* ...
