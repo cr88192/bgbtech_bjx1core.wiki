@@ -1,0 +1,51 @@
+Mini x86-64 subset in Verilog.
+* Natively operates in Long Mode (and maybe 32-bit Protected Mode).
+** Other modes would be emulated.
+* Hardware would only support a limited subset of the ISA.
+** Anything outside this subset would be emulated (or unsupported).
+** Most system-level features would be emulated.
+
+Practicality: Probably pretty low.
+* Simply emulating the ISA purely in software would likely give better results.
+
+
+Probable Native Subset:
+* Supports basic integer instructions.
+** Possibly a minimal, probably non-standard FPU.
+* Supports a Load/Store Subset.
+
+Things which would be emulated:
+* SSE/...
+* Page Table walking
+* Reg/Memory instruction forms.
+** Alternately does a hard-wired "Load, Op, Store" special case.
+* ...
+
+Pipeline Stages:
+* IF, Instruction Fetch
+* ID_PFX, Instruction Decode, Prefixes and/or REX.
+** Simply forwards if no prefix.
+** Main Alternative: REX prefixes stall the pipeline.
+** Stall pipeline if following byte is also a prefix or REX.
+* ID_OP, Instruction Decode, Opcode Byte(s)
+** Main part of opcode, typically 1 or 2 bytes.
+* ID_RM, Instruction Decode, Reg/Rm
+** Reg/Rm is variable-length but self-contained.
+* ID_RF, Instruction Decode, Register Fetch
+* EX, ALU Execute Stage
+* WB, Register Write Back
+
+Annoyingly, it will not be until ID_RF that it will be possible to know the full length of the instruction, meaning the internal RIP would need to be ~ 6 instructions ahead of the currently executing instruction.
+
+Note that attempting to make the pipeline shorter, due to the variable-length nature of many of these structures, would effectively ruin the ability to achieve decent clock-speeds.
+
+Prototypical worst-case directly-supported instruction:
+* REX OP1 OP2 RRM SIB D1 D2 D3 D4 I1 I2 I3 I4
+** This case isn't much shorter than the usual 16-byte worse-case limit.
+
+Would handle much of the ISA via an Emulation ROM and/or Microcode ROM.
+* An Emulation ROM could possible use the x86-subset.
+** This would be, in effect, a sort of specialized interrupt handler.
+* A Microcode would use an entirely different ISA.
+** Probably a fixed-length RISC style design.
+* Non-supported instructions would likely be handled via a trap code to the appropriate ROM vector.
