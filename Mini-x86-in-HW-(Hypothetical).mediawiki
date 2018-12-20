@@ -49,3 +49,36 @@ Would handle much of the ISA via an Emulation ROM and/or Microcode ROM.
 * A Microcode would use an entirely different ISA.
 ** Probably a fixed-length RISC style design.
 * Non-supported instructions would likely be handled via a trap code to the appropriate ROM vector.
+
+
+=== x86 in BJX2 ===
+
+Possible:
+* x86 subset within a BJX2 core.
+* Would be a special operating mode which executes instructions within this subset.
+* Other instructions will fall back to emulation.
+
+Advantages:
+* A smaller subset of x86 may be used.
+** Does not need to be able to be self-supporting.
+
+Disadvantages:
+* There is a strong case for "just use JIT".
+** JIT doesn't require any special hardware support.
+
+Mapping of x86/x64 registers to BJX2:
+* rAX => R2
+* rCX => R4
+* rDX => R5
+* rBX => R8
+* rSP => R15
+* rBP => R14
+* rSI => R12
+* rDI => R13
+* R8..R15 => R24..R31
+* rFLAGS => ?
+* rIP => ?
+** rIP and rFLAGS need to be ring-loop-modifiable.
+** Could be aliased to PC and SR with some bit twiddly.
+*** PC: Bit 0=1, RIP(0) => PC(48)
+*** SR.PQRO,ST: x86 ALU flags.
